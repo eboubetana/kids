@@ -13,7 +13,12 @@ const WORLDS = [
   { sky: ['#2aa7f0', '#9be4ff', '#f3ffd9'], floor: ['#ffd1ea', '#ff6fb5', '#b3247c'], a: '#35b56a', b: '#ffcf2e', c: '#ff7d45', sun: '#fff1a0' },
   { sky: ['#10104a', '#4b3fb5', '#ff9ec4'], floor: ['#e6ff9a', '#93e02c', '#3b8f12'], a: '#35c4ea', b: '#c08cff', c: '#ffe066', sun: '#fff6d6' },
   { sky: ['#f0523d', '#ff9a4d', '#ffe9a0'], floor: ['#dccdff', '#8b62f0', '#4527a0'], a: '#c93a63', b: '#ffcf2e', c: '#3fdcb8', sun: '#fff3b8' },
-  { sky: ['#06243a', '#14708a', '#b8fff0'], floor: ['#ffe7a0', '#ffb52e', '#c8661a'], a: '#ff6fb5', b: '#a071f5', c: '#d6ff9a', sun: '#ffffff' }
+  { sky: ['#06243a', '#14708a', '#b8fff0'], floor: ['#ffe7a0', '#ffb52e', '#c8661a'], a: '#ff6fb5', b: '#a071f5', c: '#d6ff9a', sun: '#ffffff' },
+  { sky: ['#6f9dff', '#c4e4ff', '#ffffff'], floor: ['#ffffff', '#a9dcff', '#4a86d8'], a: '#ff6fb5', b: '#35c4ea', c: '#e2ccff', sun: '#fffbe0' },
+  { sky: ['#3a0d2e', '#c2313f', '#ffb35c'], floor: ['#ffe27a', '#ff7d2e', '#a81f2e'], a: '#5b2a6e', b: '#ff4d6d', c: '#ffcf2e', sun: '#fff0a0' },
+  { sky: ['#05051c', '#3a2080', '#b58cff'], floor: ['#ffd1f4', '#e05bd8', '#6a1f9c'], a: '#35c4ea', b: '#7ed321', c: '#ffe066', sun: '#fff6d6' },
+  { sky: ['#5fd0c0', '#ffd6ea', '#fff4dc'], floor: ['#edcaa2', '#b5764a', '#66381f'], a: '#ff6fb5', b: '#7ed321', c: '#fffdf6', sun: '#ffffff' },
+  { sky: ['#ffb52e', '#ffe07a', '#fff8d0'], floor: ['#d6ff9a', '#6cc93a', '#2c7a2a'], a: '#ff7d45', b: '#4a6cf0', c: '#ff6fb5', sun: '#ffffff' }
 ];
 const NEAR = 6, FAR = -105, HALF = 4.4;                 // the path is 2 × HALF wide
 const bend = z => z < 0 ? -z * z * .0026 : 0;             // the world curves away
@@ -131,7 +136,8 @@ const floor = new T.Mesh(new T.PlaneGeometry(110, 122, 60, 64).rotateX(-Math.PI 
   c=mix(ink,c,smoothstep(.07,.12,abs(a-edge)));c=mix(c,fog,smoothstep(34.,98.,d));gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
   }` })); floor.frustumCulled = false; S1.add(floor);
-let world = 0;
+let world = 0, stage = 0, cfg = {};              // stage: how many tunnels are behind her; world: which colours; cfg: the level's settings
+const ORDER = [0, 1, 2, 3, 4], KING = { name: 'Le roi des squishis', shape: 'rond', col: ['#e2ccff', '#a071f5'], hp: 18 }, kingOf = () => cfg.king || KING, tough = () => stage + (cfg.hard || 0);
 const skyTex = {}; function sky(w) {
   return skyTex[w] ||= tex(G.art(512, 512, c => { const W = WORLDS[w], g = c.createLinearGradient(0, 0, 0, 300); W.sky.forEach((s, i) => g.addColorStop(i / 2, s)); c.fillStyle = g; c.fillRect(0, 0, 512, 512); c.globalAlpha = .35; c.fillStyle = W.sun; c.beginPath(); c.arc(256, 205, 92, 0, TAU); c.fill(); c.globalAlpha = 1; c.beginPath(); c.arc(256, 205, 66, 0, TAU); c.fill();
     c.fillStyle = '#ffffff'; for (let i = 0; i < 7; i++) { const x = hash(i + w * 9) * 512, y = 40 + hash(i + 4 + w) * 150, s = .5 + hash(i + 2) * .6; c.globalAlpha = .55; c.beginPath(); for (let k = 0; k < 5; k++) { const X = x + (k - 2) * 20 * s; c.moveTo(X + 20 * s, y); c.ellipse(X, y, 17 * s, (9 + hash(k + i) * 9) * s, 0, 0, TAU) } c.fill() } }));
@@ -146,7 +152,7 @@ const propGeo = {}; function props3(w) {
 const props = []; for (let i = 0; i < 24; i++) { const o = outlined(merge([[low]]), gloss, hullBig); o.i = i; o.zz = -i * 4.6 + 4; S1.add(o); props.push(o) }
 const setProp = o => { o.side = o.i % 2 ? 1 : -1; o.px = o.side * rnd(7.6, 16); const g = props3(world)[Math.random() * 4 | 0]; o.children[0].geometry = o.children[1].geometry = g; o.scale.setScalar(rnd(.75, 1.2)); o.rotation.y = rnd(-.5, .5) };
 const hillY = (x, z) => { const a = Math.abs(x), w = z - dist, u = clamp((a - 5.5) / 11.5, 0, 1); return wave(x, z) + u * u * (3 - 2 * u) * (2.1 + 1.5 * Math.sin(x * .34 + w * .09) + 1.1 * Math.sin(w * .21 + x * .1)) + bend(z) };
-function setWorld(w) { world = w % WORLDS.length; const W = WORLDS[world], f = LOOK.slime ? G.trio(LOOK.slime) : W.floor; S1.background = sky(world); S1.fog.color.set(W.sky[2]); FU.fog.value.set(W.sky[2]); FU.c0.value.set(f[0]); FU.c1.value.set(f[1]); FU.c2.value.set(f[2]); props.forEach(setProp) }
+function setWorld(n) { stage = n; const o = cfg.worlds || ORDER; world = o[n % o.length]; const W = WORLDS[world], f = LOOK.slime ? G.trio(LOOK.slime) : W.floor; S1.background = sky(world); S1.fog.color.set(W.sky[2]); FU.fog.value.set(W.sky[2]); FU.c0.value.set(f[0]); FU.c1.value.set(f[1]); FU.c2.value.set(f[2]); props.forEach(setProp) }
 
 /* ---------- things on the path ---------- */
 let starFat; const starGeo = (() => { const p = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? .22 : .46; p.push(new T.Vector2(Math.cos(a) * q, Math.sin(a) * q)) } starFat = new T.ExtrudeGeometry(new T.Shape(p), { depth: .1, bevelThickness: .1, bevelSize: .1, bevelSegments: 1 }).translate(0, 0, -.05); return new T.ExtrudeGeometry(new T.Shape(p), { depth: .1, bevelThickness: .06, bevelSize: .05, bevelSegments: 2 }).translate(0, 0, -.05) })();
@@ -179,7 +185,7 @@ function dress() { if (me) S1.remove(me); me = girl(LOOK); me.rotation.order = '
 function clear() { drop(foes); drop(bits); drop(shots); drop(balls); if (gate) S1.remove(gate.m); if (king) S1.remove(king.m); if (me?.sh) S1.remove(me.sh); foes = []; bits = []; shots = []; balls = []; gate = king = null; G.ask() }
 const lane = () => rnd(-HALF + .7, HALF - .7);
 let lastPat = -1; function pattern() {
-  const z = -78, w = Math.min(world, 4) + (dist > RUN ? 1 : 0); let k; do k = Math.random() * 7 | 0; while (k === lastPat); lastPat = k;
+  const z = -78, w = Math.min(tough(), 5) + (dist > RUN ? 1 : 0); let k; do k = Math.random() * 7 | 0; while (k === lastPat); lastPat = k;
   if (k === 0) { const x = lane(); for (let i = 0; i < 6; i++) put('star', x + Math.sin(i * .6) * 1.2, z - i * 1.9, .9) }
   else if (k === 1) { const n = 1 + (Math.random() * (1.4 + w * .4) | 0); for (let i = 0; i < Math.min(3, n); i++) foe(clamp((i - (n - 1) / 2) * 3 + rnd(-.8, .8), -HALF + .7, HALF - .7), z - rnd(0, 6)) }
   else if (k === 2) { const x = lane(); put('mush', x, z); for (let i = 0; i < 6; i++) put('star', x, z - 3 - i * 2, 2.3 + Math.sin((i + .6) / 6 * Math.PI) * 2.3) }
@@ -204,7 +210,7 @@ function jumpTo(v) { P.vy = v; P.air = 1; P.sv = 5 }
 function stepRun(dt) {
   if (over > 0) { if ((over -= dt) <= 0) { G.hearts = 5; const k = king; if (k) king = null; clear(); if (k) { king = k; S1.add(k.m); k.z = -60; k.st = 'in'; k.t = 0 } S1.add(me.sh); P.inv = 2.5; P.y = 3; nextAt = dist + 16; if (!k) gateAt = Math.max(gateAt, dist + 90) } else { speed *= 1 - dt * 3 } }
   const hadBig = pow.big > 0; if (hadBig && (pow.big -= dt) <= 0) { pow.big = 0; P.inv = 1.2 } G.tickPow(dt);
-  let want = 10.5 + Math.min(world, 4) * .9; if (king) want = 8; if (gate) want = gate.go ? 16 : gate.z > -19 ? .55 : 6;   // time to calculate; a jump sends her in if (pow.turbo > 0 && !gate) want *= 1.5; if (over > 0) want = 0;
+  let want = 10.5 + Math.min(tough(), 6) * .9; if (king) want = 8; if (gate) want = gate.go ? 16 : gate.z > -19 ? .55 : 6; /* time to calculate; a jump sends her in */ if (pow.turbo > 0 && !gate) want *= 1.5; if (over > 0) want = 0;
   speed += (want - speed) * Math.min(1, dt * (gate ? 4 : 2.2)); const dz = speed * dt; dist += dz;
   // her
   P.inv = Math.max(0, P.inv - dt); P.cool = Math.max(0, P.cool - dt); P.s += ((pow.big > 0 ? 1.8 : 1) - P.s) * Math.min(1, dt * 7);
@@ -217,7 +223,7 @@ function stepRun(dt) {
   // what comes next
   if (!finished && !king) {
     if (!gate && dist > gateAt) { if (tunnels < LAST) makeGate(); else crown() }
-    else if (!gate && dist > nextAt && dist < gateAt - 62) { pattern(); nextAt = dist + rnd(11, 16) - Math.min(world, 3) }
+    else if (!gate && dist > nextAt && dist < gateAt - 62) { pattern(); nextAt = dist + rnd(11, 16) - Math.min(tough(), 3.5) }
   }
   for (const o of props) { o.zz += dz; if (o.zz > NEAR + 5) { o.zz -= 110; setProp(o) } o.position.set(o.px, hillY(o.px, o.zz) - .15, o.zz) }
   // stars, fruits, thorns, mushrooms
@@ -240,8 +246,8 @@ function stepRun(dt) {
     e.t += dt; e.inv = Math.max(0, e.inv - dt); e.sv += (-(e.k > 1 ? 60 : 160) * e.sq - 8 * e.sv) * dt; e.sq = clamp(e.sq + e.sv * dt, -.8, .4);
     if (e.dead) { e.dead -= dt; e.z += dz; e.sq = -.82; if (e.dead <= 0) { S1.remove(e.m); return false } }
     else {
-      e.z += dz + e.run * dt; if (e.z > -42 && e.z < -5) e.x += clamp(P.x - e.x, -1, 1) * dt * (.55 + world * .12); const h = Math.abs(Math.sin(e.t * (e.k > 1 ? 3 : 5))); e.y = h * (e.k > 1 ? .5 : .75); if (h < .12) e.sv -= dt * 40;
-      if (e.z > -40 && e.z < -14 && world > 0 && (e.th -= dt) < 0 && shots.length < 3) { e.th = 9; e.sv += 4; slimeAt(e.x, e.y + 1.2 * e.k, e.z, e.m.colour) }
+      e.z += dz + e.run * dt; if (e.z > -42 && e.z < -5) e.x += clamp(P.x - e.x, -1, 1) * dt * (.55 + Math.min(tough(), 6) * .12); const h = Math.abs(Math.sin(e.t * (e.k > 1 ? 3 : 5))); e.y = h * (e.k > 1 ? .5 : .75); if (h < .12) e.sv -= dt * 40;
+      if (e.z > -40 && e.z < -14 && tough() > 0 && (e.th -= dt) < 0 && shots.length < 3) { e.th = 9; e.sv += 4; slimeAt(e.x, e.y + 1.2 * e.k, e.z, e.m.colour) }
       const w = .62 * e.k + .28 * P.s; if (over <= 0 && Math.abs(e.z) < .75 * e.k + .3 && Math.abs(e.x - P.x) < w && P.y < e.y + 2 * e.k) { if (G.strong()) squash(e, 3); else if (P.vy < 0 && P.y > e.y + .75 * e.k) { squash(e); jumpTo(keys.j ? 12.5 : 9) } else if (!e.inv) hurt() }
     }
     e.m.position.set(e.x, groundY(e.x, e.z) + e.y, e.z); e.m.hold.scale.set(e.k * (1 - e.sq * .5), e.k * (1 + e.sq), e.k * (1 - e.sq * .5)); e.m.rotation.y = clamp((P.x - e.x) * .06, -.4, .4); e.sh.position.y = .06 - e.y; e.sh.scale.setScalar(.75 * e.k); if (e.z > 2.6) { S1.remove(e.m); return false } return true;
@@ -269,18 +275,18 @@ function slimeAt(x, y, z, c, r = .32) { const m = outlined(low, plain(c)); m.sca
 function stepGate(dt, dz) {
   const g = gate; g.z += dz; if (g.z > -30 && !g.calm) { g.calm = 1; for (const e of foes) { splash(e.x, 1, e.z, e.m.colour, 6); S1.remove(e.m) } foes = []; drop(shots); shots = []; for (const o of bits) if (o.kind === 'thorn') S1.remove(o.m); bits = bits.filter(o => o.kind !== 'thorn') } if (g.z > -22 && P.vy > 3 && !g.hop) g.go = 1; if (P.y <= 0) g.hop = 0; g.m.position.set(0, bend(g.z), g.z); g.doors.forEach((d, i) => { d.d.position.y = 1.55 + Math.sin(time * 2.4 + i * 2) * .1; const near = !d.shut && g.z > -30 && Math.abs(d.x - P.x) < 1.65; const k = (near ? 1.14 : 1) * (1 + Math.sin(time * 5 + i) * .015); if (d.shut) { d.d.scale.lerp(V(1.1, .28, 1), Math.min(1, dt * 9)); d.d.position.y = .5 } else d.d.scale.lerp(V(k, k, 1), Math.min(1, dt * 10)) });
   if (g.z < -.6) return; const d = g.doors.reduce((a, b) => Math.abs(b.x - P.x) < Math.abs(a.x - P.x) ? b : a);
-  if (!d.shut && G.judge(g.q, d.v)) { G.ask(); G.gain(3); sfx.win(); splash(P.x, 1.5, -1, CONF, 24, 7); tunnels++; speed = 14; rideFrom = 'run'; G.flash(() => ride(() => G.flash(() => { stopRide(); on = 'run'; S1.remove(gate.m); gate = null; setWorld(world + 1); drop(foes); drop(bits); drop(shots); foes = []; bits = []; shots = []; P.y = 2.5; P.vy = 0; P.inv = 2; nextAt = dist + 12; gateAt = dist + RUN + tunnels * 12; G.toast(tunnels === LAST ? 'Le roi des squishis arrive…' : 'Monde ' + (tunnels + 1) + ' !', 2); if (tunnels === LAST) gateAt = dist + 20 }))); g.z = -400 }
+  if (!d.shut && G.judge(g.q, d.v)) { G.ask(); G.gain(3); sfx.win(); splash(P.x, 1.5, -1, CONF, 24, 7); tunnels++; speed = 14; rideFrom = 'run'; G.flash(() => ride(() => G.flash(() => { stopRide(); on = 'run'; S1.remove(gate.m); gate = null; setWorld(stage + 1); drop(foes); drop(bits); drop(shots); foes = []; bits = []; shots = []; P.y = 2.5; P.vy = 0; P.inv = 2; nextAt = dist + 12; gateAt = dist + RUN + tunnels * 12; G.toast(tunnels === LAST ? kingOf().name + ' arrive…' : 'Monde ' + (tunnels + 1) + ' !', 2); if (tunnels === LAST) gateAt = dist + 20 }))); g.z = -400 }
   else { if (!d.shut) { d.shut = 1; d.hole.material.color.set('#8a7fb5'); d.n.material.map = tex(numArt(d.v, true)) } g.z = -21; g.go = 0; g.hop = 1; speed = 0; sfx.hit(); shake = .4; jumpTo(7); P.y = Math.max(P.y, .05); G.ask(g.q, true); splash(P.x, 1, -1, plain('#ff9ed0').color.getStyle(), 14) }
 }
 let tunnels = 0, rideFrom = null;
 /* the king: hops, throws squishies and slime, rolls at her, then becomes a friend */
 function crown() {
-  const m = squishy('rond', 2.9, ['#e2ccff', '#a071f5']), c = [[cyl, 0, 0, 0, .55, .3, .55, 0, 0, '#ffd23f']]; for (let i = 0; i < 7; i++) { const a = i * TAU / 7; c.push([spike, Math.sin(a) * .48, .34, Math.cos(a) * .48, .17, .5, .17, 0, 0, '#ffd23f'], [low, Math.sin(a) * .5, .02, Math.cos(a) * .5, .09, .09, .09, 0, 0, i % 2 ? '#ff4d6d' : '#35c4ea']) } const k = outlined(merge(c), gloss); k.position.y = 2.05; m.hold.add(k); const sh = shadow(); m.add(sh); S1.add(m);
-  king = { m, sh, x: 0, y: 0, z: -80, k: 2.4, hp: 18, st: 'in', t: 0, n: 0, sq: 0, sv: 0, inv: 0 }; G.toast('Le roi des squishis !', 2.2); sfx.roar(); G.boss('Le roi des squishis', 1, '#a071f5');
+  const m = squishy(kingOf().shape, 2.9, kingOf().col), c = [[cyl, 0, 0, 0, .55, .3, .55, 0, 0, '#ffd23f']]; for (let i = 0; i < 7; i++) { const a = i * TAU / 7; c.push([spike, Math.sin(a) * .48, .34, Math.cos(a) * .48, .17, .5, .17, 0, 0, '#ffd23f'], [low, Math.sin(a) * .5, .02, Math.cos(a) * .5, .09, .09, .09, 0, 0, i % 2 ? '#ff4d6d' : '#35c4ea']) } const k = outlined(merge(c), gloss); k.position.y = kingOf().shape === 'rond' ? 2.05 : kingOf().shape === 'chat' ? 2.15 : 1.85; m.hold.add(k); const sh = shadow(); m.add(sh); S1.add(m);
+  king = { m, sh, x: 0, y: 0, z: -80, k: 2.4, hp: kingOf().hp, max: kingOf().hp, st: 'in', t: 0, n: 0, sq: 0, sv: 0, inv: 0 }; G.toast(kingOf().name + ' !', 2.2); sfx.roar(); G.boss(kingOf().name, 1, kingOf().col[1]);
 }
-function bonk(n) { const b = king; if (b.inv > 0 || b.st === 'ami') return; b.hp -= n; b.inv = n > 1 ? .6 : .12; b.sv -= n > 1 ? 7 : 3; n > 1 ? sfx.stomp() : sfx.hit(); splash(b.x, b.y + 3, b.z + 2, '#a071f5', n > 1 ? 20 : 7); G.boss('Le roi des squishis', b.hp / 18, '#a071f5'); if (b.hp <= 0) { b.st = 'ami'; b.t = 0; b.m.face.material = FACES.happy; finished = true; G.boss(); sfx.win(); G.toast('Le roi est ton ami !', 3.5); for (const e of foes) if (!e.dead) e.dead = .4; drop(shots); shots = [] } }
+function bonk(n) { const b = king; if (b.inv > 0 || b.st === 'ami') return; b.hp -= n; b.inv = n > 1 ? .6 : .12; b.sv -= n > 1 ? 7 : 3; n > 1 ? sfx.stomp() : sfx.hit(); splash(b.x, b.y + 3, b.z + 2, kingOf().col[1], n > 1 ? 20 : 7); G.boss(kingOf().name, b.hp / b.max, kingOf().col[1]); if (b.hp <= 0) { b.st = 'ami'; b.t = 0; b.m.face.material = FACES.happy; finished = true; G.boss(); sfx.win(); G.toast(kingOf().name + ' est ton ami !', 3.5); for (const e of foes) if (!e.dead) e.dead = .4; drop(shots); shots = [] } }
 function stepKing(dt) {
-  const b = king, hard = b.hp < 9; b.t += dt; b.inv = Math.max(0, b.inv - dt); const go = s => { b.st = s; b.t = 0; b.n = 0 }, to = (z, k) => b.z += (z - b.z) * Math.min(1, dt * k); b.sv += (-120 * b.sq - 8 * b.sv) * dt; b.sq = clamp(b.sq + b.sv * dt, -.6, .35);
+  const b = king, hard = b.hp < b.max / 2; b.t += dt; b.inv = Math.max(0, b.inv - dt); const go = s => { b.st = s; b.t = 0; b.n = 0 }, to = (z, k) => b.z += (z - b.z) * Math.min(1, dt * k); b.sv += (-120 * b.sq - 8 * b.sv) * dt; b.sq = clamp(b.sq + b.sv * dt, -.6, .35);
   if (b.st === 'in') { to(-22, 1.6); if (b.t > 2.2) go('hop') }
   else if (b.st === 'hop') { to(-22, 2); b.x += clamp(Math.sin(b.t * .9) * 3.6 - b.x, -1, 1) * 4 * dt; b.y = Math.abs(Math.sin(b.t * 3)) * 1.1; if (b.t > (b.n + 1) * (hard ? 1 : 1.35)) { b.n++; b.sv += 4; if (b.n % 3 === 0) { const e = foe(b.x, b.z + 3); e.run = 6; e.y = 1 } else slimeAt(b.x, 3, b.z + 2, '#c08cff', .42) } if (b.t > (hard ? 5.2 : 6.6)) go('vise') }
   else if (b.st === 'vise') { b.y = 0; b.x += clamp(P.x - b.x, -1, 1) * 5 * dt; b.sq = .06 * Math.sin(time * 40); if (b.t > 1.1) { go('roule'); b.tx = b.x; sfx.roar() } }
@@ -319,7 +325,7 @@ function stepRide(dt) {
 /* ---------- the outside ---------- */
 let base = 1;
 const api = {
-  get on() { return on }, start() { tunnels = 0; start() },
+  get on() { return on }, start(o) { cfg = o || {}; tunnels = 0; start() },
   ride(back) { ride(back) }, stop() { if (on) { stopRide(); if (P) clear(); on = null; G.ask(); G.boss() } },
   aim(x) { aim = x },
   world(w) { setWorld(w) },
@@ -327,7 +333,7 @@ const api = {
   step(dt) { time += dt; pokes.a *= 1 - Math.min(1, dt * 5); if (on === 'ride') { stepRide(dt); return } if (on !== 'run') return; stepRun(dt); FU.t.value = time; FU.off.value = dist; FU.pk.value.set(P.x, pokes.a + (P.y < .1 ? .1 : 0));
     for (let i = 0; i < MAXP; i++) { const p = ps[i]; if (p.l > 0) { p.l -= dt; p.vy -= 16 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt } const s = p.l > 0 ? p.r * Math.min(1, p.l * 3) : 0; M4.makeScale(s, s, s).setPosition(p.x, p.y, p.z); puff.setMatrixAt(i, M4) } puff.instanceMatrix.needsUpdate = true },
   draw() { if (on) R.render(on === 'ride' ? S2 : S1, cam) },
-  get info() { return { P, foes, bits, shots, gate, king, dist, world, tunnels, speed, over, Rr, calls: R.info.render.calls, tris: R.info.render.triangles } }, gateNow() { gateAt = dist; nextAt = dist + 500 }, setTunnels(n) { tunnels = n }
+  get info() { return { P, foes, bits, shots, gate, king, dist, world, stage, tunnels, speed, over, Rr, calls: R.info.render.calls, tris: R.info.render.triangles } }, gateNow() { gateAt = dist; nextAt = dist + 500 }, setTunnels(n) { tunnels = n }
 };
 return api;
 };
