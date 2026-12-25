@@ -59,6 +59,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:none}
 #ask b,#qq{font-weight:400;font-size:clamp(38px,8vmin,64px);line-height:1.05;white-space:nowrap}
 .hint{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center}
 .hint:empty{display:none}
+.hint span{padding:2px 12px;font-size:clamp(21px,4.600vmin,32px);line-height:1.2;background:#e9ddff;border-radius:14px;color:var(--ink)}
 .hint div{display:flex;flex-wrap:wrap;gap:4px;max-width:200px}
 .hint i{width:18px;height:18px;border-radius:50%;background:#ff5fb0;border:3px solid var(--ink)}
 .hint .b i{background:#35c4ea}.hint .x{opacity:.28}
@@ -125,7 +126,7 @@ h2{font-size:clamp(36px,8vw,60px)}
 #qq{color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;font-size:clamp(54px,14vmin,110px)}
 #qh{padding:10px 18px;background:var(--paper);border:4px solid var(--ink);border-radius:26px;max-width:94vw}
 #qa{display:flex;gap:clamp(12px,4vw,34px)}
-#qa button{width:clamp(88px,24vmin,150px);height:clamp(80px,22vmin,138px);padding:0;font-size:clamp(40px,10vmin,72px);background:#ff9ed0;border:5px solid var(--ink);border-radius:46% 54% 50% 50%/56% 52% 48% 44%;box-shadow:0 8px 0 var(--ink)}
+#qa button{width:clamp(88px,24vmin,150px);height:clamp(80px,22vmin,138px);padding:0;font-size:clamp(36px,9vmin,66px);background:#ff9ed0;border:5px solid var(--ink);border-radius:46% 54% 50% 50%/56% 52% 48% 44%;box-shadow:0 8px 0 var(--ink)}
 #qa button:nth-child(2){background:#9be8ff;border-radius:52% 48% 46% 54%/48% 56% 44% 52%}#qa button:nth-child(3){background:#ffe066;border-radius:48% 52% 54% 46%/54% 46% 54% 46%}
 #qa button.no{opacity:.25;transform:scale(1.1,.45);transition:transform .25s}
 #qa button.yes{transform:scale(1.15);background:#a6ffc9;transition:transform .2s}
@@ -732,24 +733,32 @@ function menuScene(dt){const mid=VW/2,g=Math.min(170,VW*.24);cam.x=100;cam.y=0;P
   if(!en.length)en=['cube','bump','butter'].map((t,i)=>{const e=mob(t,0,1.150,['rond','patte','beurre'][i]);e.i=i;e.col=COLS[[0,1,2][i]];return e});
   en.forEach(e=>{e.t+=dt*.6;e.x=100+mid+g*.35+e.i*Math.min(84,VW*.13);e.vy+=1500*dt;e.y+=e.vy*dt;e.sv+=(-160*e.sq-8*e.sv)*dt;e.sq=clamp(e.sq+e.sv*dt,-.6,.4);e.max=1;const s=surf(e.x);if(e.y>=s){if(e.vy>100){poke(e.x,e.vy*.3);e.sv-=2.500}e.y=s;e.vy=0;if((time+e.i*.6)%2<dt*1.500){e.vy=-300;e.sv=2}}})}
 
-/* ---------- maths: +, −, × ; gets harder after 2 right answers in a row, easier after 2 misses ---------- */
-let mlev=1,streak=0,opi=Math.random()*3|0,Q=null;mlev=clamp(+store.get('squishis-calcul')||1,1,5);
+/* ---------- maths, second grade and up (55 + 38, 120 − 50, 5 × 7): gets harder after 2 right answers in a row, easier after 2 misses ---------- */
+let mlev=1,streak=0,opi=Math.random()*3|0,Q=null;mlev=clamp(+store.get('squishis-calcul2')||1,1,5);
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 function newQ(){const op=['+','−','×'][opi++%3],m=mlev;let a,b,good;
-  if(op==='+'){const top=[10,20,20,60,100][m-1];good=ri(m<3?3:11,top);a=ri(1,good-1);b=good-a;if(m===4){b=ri(2,9);a=ri(11,top-b);good=a+b}}
-  else if(op==='−'){const top=[10,18,20,60,100][m-1];a=ri(m<3?3:11,top);b=m===4?ri(2,9):ri(1,Math.min(a,m<4?10:a)-(a<=10?1:0)||1);good=a-b}
-  else{const t=[[1,2],[2],[2,5,10],[2,3,5,10],[2,3,4,5]][m-1];a=t[ri(0,t.length-1)];b=ri(m<3?1:2,m<3?5:10);good=a*b}
-  const set=new Set([good]),near=[1,-1,2,-2,op==='×'?a:10,op==='×'?-a:-10,3].sort(()=>Math.random()-.5);for(const d of near)if(set.size<3&&good+d>=0)set.add(good+d);while(set.size<3)set.add(good+set.size+3);
+  const two=(lo,hi)=>{let n;do n=ri(lo,hi);while(n%10===0);return n},carry=()=>a%10+b%10>=10,borrow=()=>a%10<b%10;
+  if(op==='+'){                                   // 55 + 38 | 76 + 58 | 147 + 38 | 236 + 145 | 468 + 275
+    do{if(m<3){a=two(m<2?24:35,m<2?69:89);b=two(m<2?15:26,m<2?49:89)}else if(m===3){a=two(105,189);b=two(16,79)}else{a=two(m<5?115:235,m<5?345:595);b=two(m<5?105:125,m<5?245:395)}}while(!carry()||m===1&&a+b>100);good=a+b}
+  else if(op==='−'){                              // 120 − 50 or 78 − 35 | 83 − 47 or 150 − 70 | 134 − 58 | 352 − 127 | 624 − 268
+    if(m<3&&Math.random()<.5){a=ri(11,m<2?15:18)*10;b=ri(a/10-9,9)*10}
+    else do{if(m<3){a=two(45,98);b=two(14,a-12)}else if(m===3){a=two(112,185);b=two(25,89)}else{a=two(m<5?230:420,m<5?480:980);b=two(m<5?105:135,m<5?195:380)}}while(m>1&&!borrow()||a-b<5);good=a-b}
+  else{const t=[[2,5,10],[2,3,4,5,10],[3,4,5,6],[4,6,7,8],[6,7,8,9]][m-1];a=t[ri(0,t.length-1)];b=ri(m<2?4:3,m<3?10:9);good=a*b}
+  const set=new Set([good]),near=(op==='×'?[a,-a,1,-1,b,-b,2]:[10,-10,1,-1,2,-2,op==='−'&&b%10&&a%10<b%10?2*(b%10-a%10)-10:20,-9]).sort(()=>Math.random()-.5);for(const d of near)if(set.size<3&&good+d>0)set.add(good+d);while(set.size<3)set.add(good+set.size+3);
   return Q={a,b,op,good,text:a+' '+op+' '+b,list:[...set].sort(()=>Math.random()-.5),miss:0}}
 function judge(q,v){const ok=v===q.good;if(ok){if(!q.miss){streak=Math.max(0,streak)+1;if(streak>1){mlev=Math.min(5,mlev+1);streak=0}}}
   else if(!q.miss++){streak=Math.min(0,streak)-1;if(streak<-1){mlev=Math.max(1,mlev-1);streak=0}}
-  store.set('squishis-calcul',mlev);return ok}
-function hint(q){const n=(k,cls='',off=0)=>{const big=k>20,t=big?Math.floor(k/10):0,u=big?k%10:k;return'<div class="'+cls+'">'+'<i class="t">10</i>'.repeat(t)+Array.from({length:u},(_,i)=>'<i'+(i>=u-off?' class="x"':'')+'></i>').join('')+'</div>'};
-  if(q.op==='×')return Array.from({length:q.a},(_,i)=>n(q.b,i%2?'b':'')).join('');if(q.op==='+')return n(q.a)+'<span>+</span>'+n(q.b,'b');return q.a<=20?n(q.a,'',q.b):n(q.a)+'<span>−</span>'+n(q.b,'b')}
+  store.set('squishis-calcul2',mlev);return ok}
+/* Hints show the method, never the answer: split the second number, count by tens, or count rows */
+function hint(q){const{a,b,op}=q,say=t=>'<span>'+t+'</span>';
+  if(op==='×'){if(a*b<=30)return Array.from({length:a},(_,i)=>'<div class="'+(i%2?'b':'')+'">'+'<i></i>'.repeat(b)+'</div>').join('');return say('Compte par '+a+' : '+Array.from({length:b-1},(_,i)=>a*(i+1)).join(', ')+', ?')}
+  const sg=op==='+'?1:-1,parts=[b-b%100,b%100-b%10,b%10].filter(Boolean);
+  if(parts.length===1){const u=parts[0]<100?10:100;return say('Compte de '+u+' en '+u+' : '+Array.from({length:b/u},(_,i)=>a+sg*u*i).join(', ')+', ?')}
+  let n=a;return parts.map((v,i)=>{const l=n+' '+op+' '+v+' = '+(i<parts.length-1?n+sg*v:'?');n+=sg*v;return say(l)}).join('')}
 function enter(g){mode='quiz';for(const k in keys)keys[k]=0;finger=null;const q=newQ();sfx.flag();$('toast').classList.remove('on');$('qt').textContent='Trouve la réponse pour entrer dans le tunnel !';$('qq').textContent=q.text+' = ?';$('qh').innerHTML='';
   $('qa').innerHTML=q.list.map(v=>'<button data-v="'+v+'">'+v+'</button>').join('');$('quiz').hidden=false;ui();
   $('qa').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled||mode!=='quiz')return;const v=+b.dataset.v;
-    if(!judge(q,v)){b.disabled=true;b.classList.add('no');sfx.hit();$('qt').textContent='Presque ! Compte les boules :';$('qh').innerHTML=hint(q);return}
+    if(!judge(q,v)){b.disabled=true;b.classList.add('no');sfx.hit();$('qt').textContent='Presque ! Voici un indice :';$('qh').innerHTML=hint(q);return}
     b.classList.add('yes');$('qq').textContent=q.text+' = '+v;$('qt').textContent='Bravo !';sfx.win();mode='wait';$('qa').onclick=null;
     setTimeout(()=>{$('quiz').hidden=true;ride(leave)},750)};
   function leave(){$('quiz').hidden=true;g.done=true;P.x=g.x+(L.fly?170:215);P.y=L.fly?-170:gy(P.x)-90;P.vy=-200;P.vx=0;P.on=null;P.inv=2.500;safe=P.x;shots=[];mode='play';last=0;spark(P.x,P.y-30,14);ui()}
@@ -764,7 +773,7 @@ function load3(){return wait3||=js(THREE_SRC).then(()=>js('trois.js')).then(()=>
 const G={keys,sfx,toast,rnd,clamp,lerp,hash,INK,LOOK,SHAPES,KINDS,COLS,FRUITS,RAIN,pow,pick,pickFruit,eat,tickPow,throwSet,strong,trio,blend,newQ,judge,calm,gain,done:()=>done(),
   art(w,h,f){const k=document.createElement('canvas');k.width=w;k.height=h;const o=c;c=k.getContext('2d');try{f(c)}finally{c=o}return k},fruit,heart,star,line,dot,face,
   get hearts(){return hearts},set hearts(v){hearts=v;hud()},get jump(){return jumpBuf>0},set jump(v){jumpBuf=v?.14:0},get playing(){return mode==='play'},won(){mode='won'},
-  ask(q,help){$('ask').hidden=!q;if(q){$('askq').textContent=q.text+' = ?';$('askt').textContent=help?'Presque ! Compte les boules :':'Va dans le bon tunnel !';$('askh').innerHTML=help?hint(q):''}},boss(name,k,col){$('boss').hidden=!name;if(name){$('bossname').textContent=name;$('bossbar').style.width=clamp(k,0,1)*100+'%';$('bossbar').style.background=col}},flash};
+  ask(q,help){$('ask').hidden=!q;if(q){$('toast').classList.remove('on');$('askq').textContent=q.text+' = ?';$('askt').textContent=help?'Presque ! Voici un indice :':'Mets-toi devant le bon tunnel et saute !';$('askh').innerHTML=help?hint(q):''}},boss(name,k,col){$('boss').hidden=!name;if(name){$('bossname').textContent=name;$('bossbar').style.width=clamp(k,0,1)*100+'%';$('bossbar').style.background=col}},flash};
 for(const k in FRUITS)FRUITS[k].img=G.art(96,96,()=>{c.scale(2,2);fruit(k,24,26)}).toDataURL();
 $('fl').innerHTML=Object.values(FRUITS).map(f=>'<div><img alt="" src="'+f.img+'"><b>'+f.name+'</b>'+f.txt+'</div>').join('');
 $('fok').onclick=()=>$('fruits').hidden=true;

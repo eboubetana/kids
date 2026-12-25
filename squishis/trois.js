@@ -204,8 +204,8 @@ function jumpTo(v) { P.vy = v; P.air = 1; P.sv = 5 }
 function stepRun(dt) {
   if (over > 0) { if ((over -= dt) <= 0) { G.hearts = 5; const k = king; if (k) king = null; clear(); if (k) { king = k; S1.add(k.m); k.z = -60; k.st = 'in'; k.t = 0 } S1.add(me.sh); P.inv = 2.5; P.y = 3; nextAt = dist + 16; if (!k) gateAt = Math.max(gateAt, dist + 90) } else { speed *= 1 - dt * 3 } }
   const hadBig = pow.big > 0; if (hadBig && (pow.big -= dt) <= 0) { pow.big = 0; P.inv = 1.2 } G.tickPow(dt);
-  let want = 10.5 + Math.min(world, 4) * .9; if (king) want = 8; if (gate) want = gate.z > -9 ? 6.5 : 5.6; if (pow.turbo > 0 && !gate) want *= 1.5; if (over > 0) want = 0;
-  speed += (want - speed) * Math.min(1, dt * 2.2); const dz = speed * dt; dist += dz;
+  let want = 10.5 + Math.min(world, 4) * .9; if (king) want = 8; if (gate) want = gate.go ? 16 : gate.z > -19 ? .55 : 6;   // time to calculate; a jump sends her in if (pow.turbo > 0 && !gate) want *= 1.5; if (over > 0) want = 0;
+  speed += (want - speed) * Math.min(1, dt * (gate ? 4 : 2.2)); const dz = speed * dt; dist += dz;
   // her
   P.inv = Math.max(0, P.inv - dt); P.cool = Math.max(0, P.cool - dt); P.s += ((pow.big > 0 ? 1.8 : 1) - P.s) * Math.min(1, dt * 7);
   let vx = (keys.r - keys.l) * 7.5; if (aim !== null) vx = clamp(((aim - .5) * 2 * (HALF + 1) * reach - P.x) * 9, -13, 13); P.vx = lerp(P.vx || 0, vx, Math.min(1, dt * 12)); P.x = clamp(P.x + P.vx * dt, -HALF, HALF);
@@ -267,10 +267,10 @@ function camera() {
 }
 function slimeAt(x, y, z, c, r = .32) { const m = outlined(low, plain(c)); m.scale.setScalar(r); S1.add(m); const vz = 15, t = Math.abs(z) / vz, g = 5; shots.push({ m, x, y, z, vz, vx: (P.x - x) / t, vy: (1 - y + .5 * g * t * t) / t, g, c }); sfx.shoot() }
 function stepGate(dt, dz) {
-  const g = gate; g.z += dz; g.m.position.set(0, bend(g.z), g.z); g.doors.forEach((d, i) => { d.d.position.y = 1.55 + Math.sin(time * 2.4 + i * 2) * .1; const near = !d.shut && g.z > -30 && Math.abs(d.x - P.x) < 1.65; const k = (near ? 1.14 : 1) * (1 + Math.sin(time * 5 + i) * .015); if (d.shut) { d.d.scale.lerp(V(1.1, .28, 1), Math.min(1, dt * 9)); d.d.position.y = .5 } else d.d.scale.lerp(V(k, k, 1), Math.min(1, dt * 10)) });
+  const g = gate; g.z += dz; if (g.z > -30 && !g.calm) { g.calm = 1; for (const e of foes) { splash(e.x, 1, e.z, e.m.colour, 6); S1.remove(e.m) } foes = []; drop(shots); shots = []; for (const o of bits) if (o.kind === 'thorn') S1.remove(o.m); bits = bits.filter(o => o.kind !== 'thorn') } if (g.z > -22 && P.vy > 3 && !g.hop) g.go = 1; if (P.y <= 0) g.hop = 0; g.m.position.set(0, bend(g.z), g.z); g.doors.forEach((d, i) => { d.d.position.y = 1.55 + Math.sin(time * 2.4 + i * 2) * .1; const near = !d.shut && g.z > -30 && Math.abs(d.x - P.x) < 1.65; const k = (near ? 1.14 : 1) * (1 + Math.sin(time * 5 + i) * .015); if (d.shut) { d.d.scale.lerp(V(1.1, .28, 1), Math.min(1, dt * 9)); d.d.position.y = .5 } else d.d.scale.lerp(V(k, k, 1), Math.min(1, dt * 10)) });
   if (g.z < -.6) return; const d = g.doors.reduce((a, b) => Math.abs(b.x - P.x) < Math.abs(a.x - P.x) ? b : a);
   if (!d.shut && G.judge(g.q, d.v)) { G.ask(); G.gain(3); sfx.win(); splash(P.x, 1.5, -1, CONF, 24, 7); tunnels++; speed = 14; rideFrom = 'run'; G.flash(() => ride(() => G.flash(() => { stopRide(); on = 'run'; S1.remove(gate.m); gate = null; setWorld(world + 1); drop(foes); drop(bits); drop(shots); foes = []; bits = []; shots = []; P.y = 2.5; P.vy = 0; P.inv = 2; nextAt = dist + 12; gateAt = dist + RUN + tunnels * 12; G.toast(tunnels === LAST ? 'Le roi des squishis arrive…' : 'Monde ' + (tunnels + 1) + ' !', 2); if (tunnels === LAST) gateAt = dist + 20 }))); g.z = -400 }
-  else { if (!d.shut) { d.shut = 1; d.hole.material.color.set('#8a7fb5'); d.n.material.map = tex(numArt(d.v, true)) } g.z = -38; sfx.hit(); shake = .4; jumpTo(7); P.y = Math.max(P.y, .05); G.ask(g.q, true); splash(P.x, 1, -1, plain('#ff9ed0').color.getStyle(), 14) }
+  else { if (!d.shut) { d.shut = 1; d.hole.material.color.set('#8a7fb5'); d.n.material.map = tex(numArt(d.v, true)) } g.z = -21; g.go = 0; g.hop = 1; speed = 0; sfx.hit(); shake = .4; jumpTo(7); P.y = Math.max(P.y, .05); G.ask(g.q, true); splash(P.x, 1, -1, plain('#ff9ed0').color.getStyle(), 14) }
 }
 let tunnels = 0, rideFrom = null;
 /* the king: hops, throws squishies and slime, rolls at her, then becomes a friend */
