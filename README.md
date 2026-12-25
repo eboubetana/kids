@@ -1,7 +1,7 @@
 # Jeux pour enfants
 
 - `marche/` : on met chaque fruit dans le panier de la même couleur.
-- `squishis/` : jeu de plateforme, on saute sur les squishis monstres dans une jungle au sol en slime, on vole parmi eux dans une bulle, ou on court dans un monde en 3D (`trois.js`). Tunnels de calcul, 5 fruits magiques et personnage à habiller.
+- `squishis/` : jeu de plateforme, on saute sur les squishis monstres dans une jungle au sol en slime, on fait la course en mini kart, ou on court dans un monde en 3D (`trois.js`). Tunnels de calcul, 5 fruits magiques et personnage à habiller.
 
 Site statique servi par GitHub Pages, sans dépendance. Après une modification du jeu, changer `V` dans le `sw.js` de son dossier pour que les tablettes reçoivent la nouvelle version.
 

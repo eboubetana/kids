@@ -1,4 +1,4 @@
-/* The 3D part: the run through the slime world, and the tunnel ride used by all three games.
+/* The 3D part: the run and the kart race through the slime worlds, and the tunnel ride used by all three games.
    Needs three.js r160. G is the bridge to the main game (keys, sounds, powers, hearts, questions). */
 window.Trois = function (G) {
 const T = THREE, { clamp, lerp, rnd, hash, INK, keys, sfx, pow, LOOK } = G, TAU = Math.PI * 2;
@@ -18,7 +18,8 @@ const WORLDS = [
   { sky: ['#3a0d2e', '#c2313f', '#ffb35c'], floor: ['#ffe27a', '#ff7d2e', '#a81f2e'], a: '#5b2a6e', b: '#ff4d6d', c: '#ffcf2e', sun: '#fff0a0' },
   { sky: ['#05051c', '#3a2080', '#b58cff'], floor: ['#ffd1f4', '#e05bd8', '#6a1f9c'], a: '#35c4ea', b: '#7ed321', c: '#ffe066', sun: '#fff6d6' },
   { sky: ['#5fd0c0', '#ffd6ea', '#fff4dc'], floor: ['#edcaa2', '#b5764a', '#66381f'], a: '#ff6fb5', b: '#7ed321', c: '#fffdf6', sun: '#ffffff' },
-  { sky: ['#ffb52e', '#ffe07a', '#fff8d0'], floor: ['#d6ff9a', '#6cc93a', '#2c7a2a'], a: '#ff7d45', b: '#4a6cf0', c: '#ff6fb5', sun: '#ffffff' }
+  { sky: ['#ffb52e', '#ffe07a', '#fff8d0'], floor: ['#d6ff9a', '#6cc93a', '#2c7a2a'], a: '#ff7d45', b: '#4a6cf0', c: '#ff6fb5', sun: '#ffffff' },
+  { sky: ['#0a5fa8', '#2fb0d8', '#b0fff0'], floor: ['#e2ffb8', '#5fd68a', '#178a70'], a: '#ff7d9c', b: '#b48cf0', c: '#ffcf2e', sun: '#e8fff6' }
 ];
 const NEAR = 6, FAR = -105, HALF = 4.4;                 // the path is 2 × HALF wide
 const bend = z => z < 0 ? -z * z * .0026 : 0;             // the world curves away
@@ -113,6 +114,29 @@ function girl(K) {
   const bub = new T.Mesh(ball, new T.MeshPhongMaterial({ color: '#58b8ff', transparent: true, opacity: .28, shininess: 200, depthWrite: false })); bub.scale.setScalar(1.25); bub.position.y = 1; g.add(bub); g.bub = bub;
   return g;
 }
+/* the mini kart: she sits in it, its colour comes from the dressing room */
+const plate = G.art(128, 128, c => { c.fillStyle = '#fffdf6'; c.strokeStyle = INK; c.lineWidth = 10; c.beginPath(); c.arc(64, 64, 56, 0, TAU); c.fill(); c.stroke(); c.scale(2.6, 2.6); G.star(24.6, 25.5, 14); c.fillStyle = '#ffd23f'; c.fill(); G.line(3) });
+function kart(K) {
+  const g = new T.Group(), dark = '#3b2a5f', [hi, , lo] = G.trio(K.car);
+  const body = outlined(merge([
+    [ball, 0, .42, .05, .6, .25, 1.02, 0, 0, K.car], [ball, 0, .4, -.85, .44, .2, .42, 0, 0, hi], [ball, 0, .5, .62, .6, .32, .42, 0, 0, K.car], [cyl, 0, .24, 0, .52, .14, .95, 0, 0, lo],
+    [ball, 0, .78, .5, .33, .4, .13, 0, 0, dark], [pill, 0, 1.12, .92, .09, .42, .09, Math.PI / 2, 0, K.car], [cyl, -.34, .95, .88, .04, .4, .04, 0, 0, dark], [cyl, .34, .95, .88, .04, .4, .04, 0, 0, dark],
+    [low, -.42, .55, .95, .11, .09, .07, 0, 0, '#ff3b4e'], [low, .42, .55, .95, .11, .09, .07, 0, 0, '#ff3b4e'], [cyl, -.2, .3, 1.02, .08, .26, .08, 0, Math.PI / 2, '#c9c3d6'], [cyl, .2, .3, 1.02, .08, .26, .08, 0, Math.PI / 2, '#c9c3d6'], [low, -.28, .44, -1.18, .1, .1, .08, 0, 0, '#fff1a0'], [low, .28, .44, -1.18, .1, .1, .08, 0, 0, '#fff1a0']]), gloss);
+  const sign = new T.Mesh(new T.PlaneGeometry(.42, .42), new T.MeshBasicMaterial({ map: tex(plate), transparent: true })); sign.position.set(0, .6, 1.07); sign.rotation.x = -.12; body.add(sign);
+  const wheel = merge([[cyl, 0, 0, 0, .29, .24, .29, Math.PI / 2, 0, dark], [cyl, 0, 0, 0, .16, .27, .16, Math.PI / 2, 0, '#fffdf6'], [cyl, 0, 0, 0, .05, .29, .05, Math.PI / 2, 0, K.car], ...[0, 1, 2].map(i => [cyl, 0, Math.cos(i * 2.094) * .1, Math.sin(i * 2.094) * .1, .035, .28, .035, Math.PI / 2, 0, K.car])]);
+  g.wheels = [[-.62, -.68], [.62, -.68], [-.64, .62], [.64, .62]].map(([x, z]) => { const h = new T.Group(), w = outlined(wheel, gloss); h.position.set(x, .29, z); h.add(w); g.add(h); h.spin = w; return h });
+  g.add(body); g.body = body; return g;
+}
+/* who is on the road: the girl alone, or the girl in her kart */
+function driver() {
+  const g = girl(LOOK); if (!cfg.kart) return g;
+  const seat = new T.Group(); for (const o of g.children.slice()) if (o !== g.bub) seat.add(o); seat.position.y = -.06; g.legs.forEach(l => l.visible = false); g.kart = kart(LOOK); g.seat = seat; g.add(g.kart, seat); g.bub.scale.setScalar(1.45); g.bub.position.y = .95; return g;
+}
+function drive(g, dt, v, turn, air, throwing) {
+  const k = g.kart; g.roll = (g.roll || 0) + v * dt / .29; k.wheels.forEach((h, i) => { h.spin.rotation.x = -g.roll; if (i < 2) h.rotation.y = lerp(h.rotation.y, -turn * .5, Math.min(1, dt * 10)) });
+  const b = air ? .06 : Math.abs(Math.sin(time * 17)) * .022; k.body.position.y = b; k.body.rotation.z = lerp(k.body.rotation.z, -turn * .1, Math.min(1, dt * 8)); g.seat.position.y = -.06 + b * 1.6; g.seat.rotation.z = -k.body.rotation.z * 1.6;
+  for (const [i, s] of [[0, -1], [1, 1]]) g.arms[i].rotation.set(throwing && i ? 1.9 : air ? -.3 : 1.15 + turn * s * .25, 0, air ? s * 2.4 : throwing && i ? 0 : -s * .22);
+}
 function pose(g, run, air, throwing) {
   g.legs[0].rotation.x = air ? -.7 : Math.sin(run) * .95; g.legs[1].rotation.x = air ? .5 : -Math.sin(run) * .95;
   g.arms[0].rotation.set(air ? -.3 : -Math.sin(run) * .9, 0, air ? -2.3 : -.25); g.arms[1].rotation.set(throwing ? 1.7 : air ? -.3 : Math.sin(run) * .9, 0, throwing ? 0 : air ? 2.3 : .25);
@@ -121,18 +145,19 @@ function pose(g, run, air, throwing) {
 /* ---------- scene 1: the slime world ---------- */
 const S1 = new T.Scene(); S1.fog = new T.Fog('#fff', 34, 98);
 const hemi = new T.HemisphereLight('#ffffff', '#b58adf', 2.3), sun = new T.DirectionalLight('#fff6e0', 2.1); sun.position.set(5, 9, 6); S1.add(hemi, sun);
-const FU = { t: { value: 0 }, off: { value: 0 }, c0: { value: col('#fff') }, c1: { value: col('#fff') }, c2: { value: col('#fff') }, fog: { value: col('#fff') }, ink: { value: col(INK) }, pk: { value: new T.Vector2() } };
+const FU = { t: { value: 0 }, off: { value: 0 }, c0: { value: col('#fff') }, c1: { value: col('#fff') }, c2: { value: col('#fff') }, fog: { value: col('#fff') }, ink: { value: col(INK) }, pk: { value: new T.Vector2() }, road: { value: 0 } };
 const floor = new T.Mesh(new T.PlaneGeometry(110, 122, 60, 64).rotateX(-Math.PI / 2).translate(0, 0, -46), new T.ShaderMaterial({ uniforms: FU,
   vertexShader: `uniform float t,off;uniform vec2 pk;varying vec3 vp,vn;varying float d;
   float H(vec2 p){float a=abs(p.x),w=p.y-off;float h=.12*sin(p.x*.7+t*1.3)+.13*sin(w*.45+t*1.7);h+=smoothstep(5.5,17.,a)*(2.1+1.5*sin(p.x*.34+w*.09)+1.1*sin(w*.21+p.x*.1));vec2 q=p-vec2(pk.x,0.);h-=pk.y*exp(-dot(q,q)*.5);return h;}
   void main(){vec3 p=position;vec2 q=p.xz;float h=H(q),e=.25;vn=normalize(vec3(h-H(q+vec2(e,0.)),e,h-H(q+vec2(0.,e))));p.y=h+(p.z<0.?-p.z*p.z*.0026:0.);d=-p.z;vp=vec3(p.x,h,p.z-off);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-  fragmentShader: `uniform float t;uniform vec3 c0,c1,c2,fog,ink;varying vec3 vp,vn;varying float d;
+  fragmentShader: `uniform float t,road;uniform vec3 c0,c1,c2,fog,ink;varying vec3 vp,vn;varying float d;
   float hs(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
   void main(){vec3 n=normalize(vn);float a=abs(vp.x),l=clamp(.5+.9*dot(n,normalize(vec3(.4,.35,.8)))-.12,0.,1.);
   vec3 c=mix(c2,c1,smoothstep(0.,.55,l));c=mix(c,c0,smoothstep(.62,1.,l)*.7);
-  float edge=5.1+.35*sin(vp.z*.6)+.2*sin(vp.z*1.7);c=mix(mix(c,c0,.34),c,step(edge,a));
+  float edge=5.1+(1.-road)*(.35*sin(vp.z*.6)+.2*sin(vp.z*1.7));c=mix(mix(c,mix(c0,c2*.75+.12,road),.34+road*.42),c,step(edge,a));
   vec2 g=vp.xz/2.4,i=floor(g);float r=.12+.2*hs(i+3.);vec2 o=vec2(hs(i),hs(i+7.))*.5+.25;float b=length(fract(g)-o);c=mix(c,c0,.5*(1.-smoothstep(r-.03,r,b)));c=mix(c,vec3(1.),.8*(1.-smoothstep(r*.22,r*.22+.03,length(fract(g)-o+r*vec2(.35,.35)))));
   float s=pow(max(dot(n,normalize(vec3(.15,.75,-.35+.15*sin(vp.z*.3)))),0.),60.);c+=s*.28;
+  if(road>.5){float s=fract(vp.z/6.);vec3 w=vec3(1.,.98,.92);c=mix(c,w,step(a,.13)*step(s,.5));c=mix(c,mix(w,vec3(.95,.12,.2),step(.5,fract(vp.z/2.4))),step(edge-.55,a)*step(a,edge));c=mix(ink,c,smoothstep(.05,.09,abs(a-edge+.55)));}
   c=mix(ink,c,smoothstep(.07,.12,abs(a-edge)));c=mix(c,fog,smoothstep(34.,98.,d));gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
   }` })); floor.frustumCulled = false; S1.add(floor);
@@ -152,13 +177,15 @@ const propGeo = {}; function props3(w) {
 const props = []; for (let i = 0; i < 24; i++) { const o = outlined(merge([[low]]), gloss, hullBig); o.i = i; o.zz = -i * 4.6 + 4; S1.add(o); props.push(o) }
 const setProp = o => { o.side = o.i % 2 ? 1 : -1; o.px = o.side * rnd(7.6, 16); const g = props3(world)[Math.random() * 4 | 0]; o.children[0].geometry = o.children[1].geometry = g; o.scale.setScalar(rnd(.75, 1.2)); o.rotation.y = rnd(-.5, .5) };
 const hillY = (x, z) => { const a = Math.abs(x), w = z - dist, u = clamp((a - 5.5) / 11.5, 0, 1); return wave(x, z) + u * u * (3 - 2 * u) * (2.1 + 1.5 * Math.sin(x * .34 + w * .09) + 1.1 * Math.sin(w * .21 + x * .1)) + bend(z) };
-function setWorld(n) { stage = n; const o = cfg.worlds || ORDER; world = o[n % o.length]; const W = WORLDS[world], f = LOOK.slime ? G.trio(LOOK.slime) : W.floor; S1.background = sky(world); S1.fog.color.set(W.sky[2]); FU.fog.value.set(W.sky[2]); FU.c0.value.set(f[0]); FU.c1.value.set(f[1]); FU.c2.value.set(f[2]); props.forEach(setProp) }
+function setWorld(n) { stage = n; const o = cfg.worlds || ORDER; world = o[n % o.length]; const W = WORLDS[world], f = LOOK.slime ? G.trio(LOOK.slime) : W.floor; S1.background = sky(world); S1.fog.color.set(W.sky[2]); FU.fog.value.set(W.sky[2]); FU.c0.value.set(f[0]); FU.c1.value.set(f[1]); FU.c2.value.set(f[2]); FU.road.value = cfg.kart ? 1 : 0; props.forEach(setProp) }
 
 /* ---------- things on the path ---------- */
 let starFat; const starGeo = (() => { const p = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? .22 : .46; p.push(new T.Vector2(Math.cos(a) * q, Math.sin(a) * q)) } starFat = new T.ExtrudeGeometry(new T.Shape(p), { depth: .1, bevelThickness: .1, bevelSize: .1, bevelSegments: 1 }).translate(0, 0, -.05); return new T.ExtrudeGeometry(new T.Shape(p), { depth: .1, bevelThickness: .06, bevelSize: .05, bevelSegments: 2 }).translate(0, 0, -.05) })();
 const star3 = () => { const g = new T.Group(); g.add(new T.Mesh(starGeo, gold), new T.Mesh(starFat, inkBack)); return g };
 const gold = new T.MeshPhongMaterial({ color: '#ffd23f', emissive: '#7a4a00', shininess: 120, specular: '#ffffff' });
 const thornGeo = merge([...Array(7)].map((_, i) => [spike, (i % 4 - 1.5) * .36 + (i > 3 ? .18 : 0), .42, i > 3 ? .25 : -.15, .2, .95 + hash(i) * .3, .2, (i % 3 - 1) * .2, 0, '#e02f52']));
+const coneGeo = merge([-.75, 0, .75].flatMap(x => [[cone, x, .5, 0, .3, .95, .3, 0, 0, '#ff7a2b'], [cone, x, .5, 0, .285, .26, .285, 0, 0, '#fffdf6'], [cyl, x, .06, 0, .38, .1, .38, 0, 0, '#ff7a2b']]));
+const padMat = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(G.art(256, 256, c => { c.fillStyle = '#ff5fb0'; c.strokeStyle = INK; c.lineWidth = 12; c.beginPath(); c.roundRect(10, 10, 236, 236, 40); c.fill(); c.stroke(); c.lineJoin = c.lineCap = 'round'; for (const y of [70, 130, 190]) for (const [w, h] of [[44, INK], [26, '#ffe34d']]) { c.lineWidth = w; c.strokeStyle = h; c.beginPath(); c.moveTo(62, y + 34); c.lineTo(128, y - 18); c.lineTo(194, y + 34); c.stroke() } })) }), padGeo = new T.PlaneGeometry(2.3, 3).rotateX(-Math.PI / 2);
 const mushGeo = merge([[cyl, 0, .3, 0, .3, .6, .3, 0, 0, '#fffdf6'], [dome, 0, .5, 0, 1.05, .7, 1.05, 0, 0, '#ff4d6d'], [low, 0, 1.15, .3, .25, .1, .25, 0, 0, '#fff'], [low, .55, .95, .4, .2, .12, .2, 0, 0, '#fff'], [low, -.55, .95, .4, .2, .12, .2, 0, 0, '#fff'], [low, 0, .75, .92, .2, .18, .1, 0, 0, '#fff']]);
 const fruitArt = {}; for (const k in G.FRUITS) fruitArt[k] = G.art(128, 128, c => { c.fillStyle = '#ffffff70'; c.beginPath(); c.arc(64, 64, 62, 0, TAU); c.fill(); c.scale(2.5, 2.5); G.fruit(k, 25.6, 27) });
 const heartArt = G.art(128, 128, c => { c.scale(3.2, 3.2); G.heart(20, 20, 14); c.fillStyle = '#ff4d6d'; c.fill(); G.line(3) });
@@ -166,7 +193,7 @@ const numArt = (n, bad) => G.art(256, 256, c => { c.font = '150px "Gochi Hand","
 let foes = [], bits = [], shots = [], balls = [], gate = null, king = null;
 const drop = a => { for (const o of a) S1.remove(o.m || o) };
 function put(kind, x, z, y = 0, extra) {
-  const m = kind === 'star' ? star3() : kind === 'thorn' ? outlined(thornGeo, gloss) : kind === 'mush' ? outlined(mushGeo, gloss) : sprite(kind === 'heart' ? heartArt : fruitArt[extra], kind === 'heart' ? 1.3 : 1.9);
+  const m = kind === 'star' ? star3() : kind === 'pad' ? new T.Mesh(padGeo, padMat) : kind === 'thorn' ? outlined(cfg.kart ? coneGeo : thornGeo, gloss) : kind === 'mush' ? outlined(mushGeo, gloss) : sprite(kind === 'heart' ? heartArt : fruitArt[extra], kind === 'heart' ? 1.3 : 1.9);
   const o = { kind, x, z, y, m, extra }; S1.add(m); bits.push(o); return o;
 }
 function foe(x, z, k = 1, name) { const m = squishy(name, k), sh = shadow(); m.add(sh); const e = { m, sh, x, z, k, y: 0, hp: k > 1 ? 3 : 1, run: rnd(2.5, 5) * (k > 1 ? .5 : 1), t: rnd(0, 6), dead: 0, inv: 0, sq: 0, sv: 0, th: rnd(.6, 2.4) }; S1.add(m); foes.push(e); return e }
@@ -177,11 +204,11 @@ const CONF = ['#ffd23f', '#ff5fb0', '#35c4ea', '#7ed321'];
 
 /* ---------- the rules of the run ---------- */
 let P, me = null, nextAt = 0, gateAt = 0, aim = null, over = 0, shake = 0, speed = 0, finished = false;
-const RUN = 175, LAST = 4;                                // length of a world before its tunnel; number of tunnels before the king
+const RUN = 175, last = () => cfg.last || 4;                                // length of a world before its tunnel; number of tunnels before the king
 function start() {
   stopRide(); on = 'run'; time = 0; dist = 0; finished = false; clear(); setWorld(0); dress(); P = { x: 0, y: 0, vy: 0, inv: 1.5, cool: 0, s: 1, run: 0, dbl: 0, held: 0, air: 0, sq: 0, sv: 0 }; nextAt = 14; gateAt = RUN; speed = 6; over = 0; aim = null; G.boss();
 }
-function dress() { if (me) S1.remove(me); me = girl(LOOK); me.rotation.order = 'YXZ'; me.sh = shadow(); S1.add(me); S1.add(me.sh); }
+function dress() { if (me) S1.remove(me); me = driver(); me.rotation.order = 'YXZ'; me.sh = shadow(); S1.add(me); S1.add(me.sh); }
 function clear() { drop(foes); drop(bits); drop(shots); drop(balls); if (gate) S1.remove(gate.m); if (king) S1.remove(king.m); if (me?.sh) S1.remove(me.sh); foes = []; bits = []; shots = []; balls = []; gate = king = null; G.ask() }
 const lane = () => rnd(-HALF + .7, HALF - .7);
 let lastPat = -1; function pattern() {
@@ -190,6 +217,7 @@ let lastPat = -1; function pattern() {
   else if (k === 1) { const n = 1 + (Math.random() * (1.4 + w * .4) | 0); for (let i = 0; i < Math.min(3, n); i++) foe(clamp((i - (n - 1) / 2) * 3 + rnd(-.8, .8), -HALF + .7, HALF - .7), z - rnd(0, 6)) }
   else if (k === 2) { const x = lane(); put('mush', x, z); for (let i = 0; i < 6; i++) put('star', x, z - 3 - i * 2, 2.3 + Math.sin((i + .6) / 6 * Math.PI) * 2.3) }
   else if (k === 3) { const g = Math.random() * 3 | 0; for (let i = 0; i < 3; i++) if (i !== g) put('thorn', (i - 1) * 2.9, z); else for (let q = 0; q < 3; q++) put('star', (i - 1) * 2.9, z + 1.5 - q * 1.6, .9) }
+  else if (k === 4 && cfg.kart && Math.random() < .55) { const x = lane(); put('pad', x, z); foe(x + rnd(-.6, .6), z - 11); foe(clamp(x + rnd(-1.5, 1.5), -3.6, 3.6), z - 17); for (let i = 0; i < 4; i++) put('star', x, z - 8 - i * 3, .9) }
   else if (k === 4) { put('fruit', lane(), z, 1.2, G.pickFruit()); foe(lane(), z - 7) }
   else if (k === 5) { if (w > 0) foe(lane() * .7, z - 4, 1.9); else { foe(-2, z); foe(2, z - 5) } }
   else { const x = lane(); foe(x, z); foe(x, z - 5); foe(x, z - 10); for (let i = 0; i < 3; i++) put('star', x, z - 2.5 - i * 5, 2.9) }
@@ -210,7 +238,7 @@ function jumpTo(v) { P.vy = v; P.air = 1; P.sv = 5 }
 function stepRun(dt) {
   if (over > 0) { if ((over -= dt) <= 0) { G.hearts = 5; const k = king; if (k) king = null; clear(); if (k) { king = k; S1.add(k.m); k.z = -60; k.st = 'in'; k.t = 0 } S1.add(me.sh); P.inv = 2.5; P.y = 3; nextAt = dist + 16; if (!k) gateAt = Math.max(gateAt, dist + 90) } else { speed *= 1 - dt * 3 } }
   const hadBig = pow.big > 0; if (hadBig && (pow.big -= dt) <= 0) { pow.big = 0; P.inv = 1.2 } G.tickPow(dt);
-  let want = 10.5 + Math.min(tough(), 6) * .9; if (king) want = 8; if (gate) want = gate.go ? 16 : gate.z > -19 ? .55 : 6; /* time to calculate; a jump sends her in */ if (pow.turbo > 0 && !gate) want *= 1.5; if (over > 0) want = 0;
+  let want = (cfg.kart ? 12.5 : 10.5) + Math.min(tough(), 6) * .9; if (king) want = 8; if (gate) want = gate.go ? 16 : gate.z > -19 ? .55 : 6; /* time to calculate; a jump sends her in */ if (pow.turbo > 0 && !gate) want *= 1.5; if (over > 0) want = 0;
   speed += (want - speed) * Math.min(1, dt * (gate ? 4 : 2.2)); const dz = speed * dt; dist += dz;
   // her
   P.inv = Math.max(0, P.inv - dt); P.cool = Math.max(0, P.cool - dt); P.s += ((pow.big > 0 ? 1.8 : 1) - P.s) * Math.min(1, dt * 7);
@@ -222,7 +250,7 @@ function stepRun(dt) {
   if (keys.t && P.cool <= 0 && over <= 0) { P.cool = .34; for (const [a, c] of G.throwSet()) { const m = outlined(low, plain(c || LOOK.ball)); m.scale.setScalar(.26); S1.add(m); balls.push({ m, x: P.x, y: P.y + 1.1 * P.s, z: -1, vx: a * 12, l: 1.8 }) } sfx.shoot() }
   // what comes next
   if (!finished && !king) {
-    if (!gate && dist > gateAt) { if (tunnels < LAST) makeGate(); else crown() }
+    if (!gate && dist > gateAt) { if (tunnels < last()) makeGate(); else crown() }
     else if (!gate && dist > nextAt && dist < gateAt - 62) { pattern(); nextAt = dist + rnd(11, 16) - Math.min(tough(), 3.5) }
   }
   for (const o of props) { o.zz += dz; if (o.zz > NEAR + 5) { o.zz -= 110; setProp(o) } o.position.set(o.px, hillY(o.px, o.zz) - .15, o.zz) }
@@ -230,13 +258,14 @@ function stepRun(dt) {
   const reachY = (y, r) => y > P.y - r && y < P.y + 1.9 * P.s + r;
   bits = bits.filter(o => {
     o.z += dz; if (pow.magnet > 0 && o.kind === 'star' && o.z > -13) { o.x += (P.x - o.x) * Math.min(1, dt * 6); o.y += (P.y + 1 - o.y) * Math.min(1, dt * 6); o.z += (0 - o.z) * Math.min(1, dt * 3) }
-    const y = o.y + (o.kind === 'thorn' || o.kind === 'mush' ? -.05 : Math.sin(time * 3 + o.z) * .12); o.m.position.set(o.x, groundY(o.x, o.z) + y, o.z); if (o.kind === 'star') o.m.rotation.y = time * 3 + o.x;
+    const y = o.y + (o.kind === 'pad' ? .16 : o.kind === 'thorn' || o.kind === 'mush' ? -.05 : Math.sin(time * 3 + o.z) * .12); o.m.position.set(o.x, groundY(o.x, o.z) + y, o.z); if (o.kind === 'star') o.m.rotation.y = time * 3 + o.x;
     const near = Math.abs(o.z) < .8 + P.s * .2 && Math.abs(o.x - P.x) < (o.kind === 'star' ? .75 : 1) + .25 * P.s; let gone = o.z > 3;
     if (near && over <= 0) {
       if (o.kind === 'star' && reachY(o.y, .5)) { G.gain(); sfx.star(); splash(o.x, o.y, 0, '#ffd23f', 4, 3); gone = true }
       else if (o.kind === 'fruit' && reachY(o.y, .8)) { P.sv = 5; G.eat(o.extra); splash(o.x, 1.2, 0, CONF, 14); gone = true }
       else if (o.kind === 'heart' && reachY(o.y, .7)) { G.hearts = Math.min(5, G.hearts + 1); sfx.flag(); gone = true }
-      else if (o.kind === 'thorn' && P.y < .75) { if (G.strong()) { splash(o.x, .5, 0, '#e02f52', 10); sfx.hit(); gone = true } else hurt() }
+      else if (o.kind === 'pad' && P.y < .4 && !o.used) { o.used = 1; pow.turbo = Math.max(pow.turbo, 2.6); P.sv = 4; sfx.boing(); splash(P.x, .4, .8, CONF, 12); G.toast('Turbo !', .8) }
+      else if (o.kind === 'thorn' && P.y < .75) { if (G.strong()) { splash(o.x, .5, 0, cfg.kart ? '#ff7a2b' : '#e02f52', 10); sfx.hit(); gone = true } else hurt() }
       else if (o.kind === 'mush' && P.vy <= 0 && P.y < 1.35 && P.y > -.1 && !o.used) { o.used = 1; P.y = 1.2; jumpTo(15.5); sfx.boing(); o.m.scale.set(1.2, .6, 1.2) }
     }
     if (gone) S1.remove(o.m); return !gone;
@@ -263,7 +292,8 @@ function stepRun(dt) {
   });
   if (gate) stepGate(dt, dz); if (king) stepKing(dt);
   // show her
-  const s = P.s; me.position.set(P.x, g0 + P.y, 0); me.scale.set(s * (1 - P.sq * .5), s * (1 + P.sq), s * (1 - P.sq * .5)); me.rotation.set(-.08 - speed * .006, clamp(-P.vx * .05, -.5, .5), 0); pose(me, P.run, P.y > .1, P.cool > .16); me.visible = !(P.inv > 0 && P.inv < 1.7 && Math.floor(time * 12) % 2) && !(over > 0 && over < .4); me.bub.visible = pow.shield > 0 || pow.big > 0; me.bub.material.color.set(pow.shield > 0 ? '#58b8ff' : '#ffe066'); me.sh.position.set(P.x, g0 + .07, 0); me.sh.scale.setScalar(.5 * s * clamp(1 - P.y * .09, .4, 1));
+  const s = P.s; me.position.set(P.x, g0 + P.y, 0); me.scale.set(s * (1 - P.sq * .5), s * (1 + P.sq), s * (1 - P.sq * .5)); if (me.kart) { me.rotation.set(clamp(P.vy * .022, -.28, .28), clamp(-P.vx * .045, -.45, .45), 0); drive(me, dt, speed, clamp(P.vx / 9, -1, 1), P.y > .1, P.cool > .16); if (Math.random() < dt * (P.y > .1 ? 0 : 5 + speed * .4)) splash(P.x + rnd(-.25, .25), P.y + .3, 1.3, pow.turbo > 0 ? ['#ff4d6d', '#ffd23f'] : FU.c0.value.getStyle(), 1, 1.6) }
+  else { me.rotation.set(-.08 - speed * .006, clamp(-P.vx * .05, -.5, .5), 0); pose(me, P.run, P.y > .1, P.cool > .16) } me.visible = !(P.inv > 0 && P.inv < 1.7 && Math.floor(time * 12) % 2) && !(over > 0 && over < .4); me.bub.visible = pow.shield > 0 || pow.big > 0; me.bub.material.color.set(pow.shield > 0 ? '#58b8ff' : '#ffe066'); me.sh.position.set(P.x, g0 + .07, 0); me.sh.scale.set(me.kart ? .8 : .5, 1, me.kart ? 1.25 : .5).multiplyScalar(s * clamp(1 - P.y * .09, .4, 1));
   if (pow.turbo > 0 && Math.random() < dt * 30) splash(P.x, P.y + rnd(.2, 1.4), .7, ['#ff4d6d', '#ffd23f'], 1, 2);
   camera();
 }
@@ -275,16 +305,16 @@ function slimeAt(x, y, z, c, r = .32) { const m = outlined(low, plain(c)); m.sca
 function stepGate(dt, dz) {
   const g = gate; g.z += dz; if (g.z > -30 && !g.calm) { g.calm = 1; for (const e of foes) { splash(e.x, 1, e.z, e.m.colour, 6); S1.remove(e.m) } foes = []; drop(shots); shots = []; for (const o of bits) if (o.kind === 'thorn') S1.remove(o.m); bits = bits.filter(o => o.kind !== 'thorn') } if (g.z > -22 && P.vy > 3 && !g.hop) g.go = 1; if (P.y <= 0) g.hop = 0; g.m.position.set(0, bend(g.z), g.z); g.doors.forEach((d, i) => { d.d.position.y = 1.55 + Math.sin(time * 2.4 + i * 2) * .1; const near = !d.shut && g.z > -30 && Math.abs(d.x - P.x) < 1.65; const k = (near ? 1.14 : 1) * (1 + Math.sin(time * 5 + i) * .015); if (d.shut) { d.d.scale.lerp(V(1.1, .28, 1), Math.min(1, dt * 9)); d.d.position.y = .5 } else d.d.scale.lerp(V(k, k, 1), Math.min(1, dt * 10)) });
   if (g.z < -.6) return; const d = g.doors.reduce((a, b) => Math.abs(b.x - P.x) < Math.abs(a.x - P.x) ? b : a);
-  if (!d.shut && G.judge(g.q, d.v)) { G.ask(); G.gain(3); sfx.win(); splash(P.x, 1.5, -1, CONF, 24, 7); tunnels++; speed = 14; rideFrom = 'run'; G.flash(() => ride(() => G.flash(() => { stopRide(); on = 'run'; S1.remove(gate.m); gate = null; setWorld(stage + 1); drop(foes); drop(bits); drop(shots); foes = []; bits = []; shots = []; P.y = 2.5; P.vy = 0; P.inv = 2; nextAt = dist + 12; gateAt = dist + RUN + tunnels * 12; G.toast(tunnels === LAST ? kingOf().name + ' arrive…' : 'Monde ' + (tunnels + 1) + ' !', 2); if (tunnels === LAST) gateAt = dist + 20 }))); g.z = -400 }
+  if (!d.shut && G.judge(g.q, d.v)) { G.ask(); G.gain(3); sfx.win(); splash(P.x, 1.5, -1, CONF, 24, 7); tunnels++; speed = 14; rideFrom = 'run'; G.flash(() => ride(() => G.flash(() => { stopRide(); on = 'run'; S1.remove(gate.m); gate = null; setWorld(stage + 1); drop(foes); drop(bits); drop(shots); foes = []; bits = []; shots = []; P.y = 2.5; P.vy = 0; P.inv = 2; nextAt = dist + 12; gateAt = dist + RUN + tunnels * 12; G.toast(tunnels === last() ? kingOf().name + ' arrive…' : 'Monde ' + (tunnels + 1) + ' !', 2); if (tunnels === last()) gateAt = dist + 20 }))); g.z = -400 }
   else { if (!d.shut) { d.shut = 1; d.hole.material.color.set('#8a7fb5'); d.n.material.map = tex(numArt(d.v, true)) } g.z = -21; g.go = 0; g.hop = 1; speed = 0; sfx.hit(); shake = .4; jumpTo(7); P.y = Math.max(P.y, .05); G.ask(g.q, true); splash(P.x, 1, -1, plain('#ff9ed0').color.getStyle(), 14) }
 }
 let tunnels = 0, rideFrom = null;
 /* the king: hops, throws squishies and slime, rolls at her, then becomes a friend */
 function crown() {
-  const m = squishy(kingOf().shape, 2.9, kingOf().col), c = [[cyl, 0, 0, 0, .55, .3, .55, 0, 0, '#ffd23f']]; for (let i = 0; i < 7; i++) { const a = i * TAU / 7; c.push([spike, Math.sin(a) * .48, .34, Math.cos(a) * .48, .17, .5, .17, 0, 0, '#ffd23f'], [low, Math.sin(a) * .5, .02, Math.cos(a) * .5, .09, .09, .09, 0, 0, i % 2 ? '#ff4d6d' : '#35c4ea']) } const k = outlined(merge(c), gloss); k.position.y = kingOf().shape === 'rond' ? 2.05 : kingOf().shape === 'chat' ? 2.15 : 1.85; m.hold.add(k); const sh = shadow(); m.add(sh); S1.add(m);
+  const m = squishy(kingOf().shape, 2.9, kingOf().col), c = [[cyl, 0, 0, 0, .55, .3, .55, 0, 0, '#ffd23f']]; for (let i = 0; i < 7; i++) { const a = i * TAU / 7; c.push([spike, Math.sin(a) * .48, .34, Math.cos(a) * .48, .17, .5, .17, 0, 0, '#ffd23f'], [low, Math.sin(a) * .5, .02, Math.cos(a) * .5, .09, .09, .09, 0, 0, i % 2 ? '#ff4d6d' : '#35c4ea']) } const k = outlined(merge(c), gloss); k.position.y = { rond: 2.05, chat: 2.15, beurre: 1.5, etoile: 2.1, champi: 1.9, goutte: 2.2 }[kingOf().shape] || 1.85; m.hold.add(k); const sh = shadow(); m.add(sh); S1.add(m);
   king = { m, sh, x: 0, y: 0, z: -80, k: 2.4, hp: kingOf().hp, max: kingOf().hp, st: 'in', t: 0, n: 0, sq: 0, sv: 0, inv: 0 }; G.toast(kingOf().name + ' !', 2.2); sfx.roar(); G.boss(kingOf().name, 1, kingOf().col[1]);
 }
-function bonk(n) { const b = king; if (b.inv > 0 || b.st === 'ami') return; b.hp -= n; b.inv = n > 1 ? .6 : .12; b.sv -= n > 1 ? 7 : 3; n > 1 ? sfx.stomp() : sfx.hit(); splash(b.x, b.y + 3, b.z + 2, kingOf().col[1], n > 1 ? 20 : 7); G.boss(kingOf().name, b.hp / b.max, kingOf().col[1]); if (b.hp <= 0) { b.st = 'ami'; b.t = 0; b.m.face.material = FACES.happy; finished = true; G.boss(); sfx.win(); G.toast(kingOf().name + ' est ton ami !', 3.5); for (const e of foes) if (!e.dead) e.dead = .4; drop(shots); shots = [] } }
+function bonk(n) { const b = king; if (b.inv > 0 || b.st === 'ami') return; b.hp -= n; b.inv = n > 1 ? .6 : .12; b.sv -= n > 1 ? 7 : 3; n > 1 ? sfx.stomp() : sfx.hit(); splash(b.x, b.y + 3, b.z + 2, kingOf().col[1], n > 1 ? 20 : 7); G.boss(kingOf().name, b.hp / b.max, kingOf().col[1]); if (b.hp <= 0) { b.st = 'ami'; b.t = 0; b.m.face.material = FACES.happy; finished = true; G.boss(); sfx.win(); G.toast(kingOf().name + (kingOf().amie ? ' est ton amie !' : ' est ton ami !'), 3.5); for (const e of foes) if (!e.dead) e.dead = .4; drop(shots); shots = [] } }
 function stepKing(dt) {
   const b = king, hard = b.hp < b.max / 2; b.t += dt; b.inv = Math.max(0, b.inv - dt); const go = s => { b.st = s; b.t = 0; b.n = 0 }, to = (z, k) => b.z += (z - b.z) * Math.min(1, dt * k); b.sv += (-120 * b.sq - 8 * b.sv) * dt; b.sq = clamp(b.sq + b.sv * dt, -.6, .35);
   if (b.st === 'in') { to(-22, 1.6); if (b.t > 2.2) go('hop') }
@@ -306,7 +336,7 @@ const tube = new T.Mesh(new T.CylinderGeometry(TR, TR, 110, 40, 90, true).rotate
 let on = null, Rr = null, me2 = null;
 function ride(back) {
   stopRide(); on = 'ride'; const c = G.COLS.slice().sort(() => Math.random() - .5); TU.c0.value.set(c[0][0]); TU.c1.value.set(c[1][1]); TU.c2.value.set(c[2][0]); aim = null; G.ask();
-  me2 = girl(LOOK); me2.bub.visible = false; me2.legs[0].rotation.set(1.5, 0, -.15); me2.legs[1].rotation.set(1.5, 0, .15); me2.legs.forEach(l => { l.position.y = .62; l.position.z = -.1 }); me2.arms[0].rotation.z = -2.2; me2.arms[1].rotation.z = 2.2; const w = new T.Group(); w.add(me2); me2.position.y = -.32; S2.add(w);
+  me2 = driver(); me2.bub.visible = false; if (me2.kart) { me2.scale.setScalar(.92) } me2.legs[0].rotation.set(1.5, 0, -.15); me2.legs[1].rotation.set(1.5, 0, .15); me2.legs.forEach(l => { l.position.y = .62; l.position.z = -.1 }); me2.arms[0].rotation.z = -2.2; me2.arms[1].rotation.z = 2.2; const w = new T.Group(); w.add(me2); me2.position.y = me2.kart ? -.1 : -.32; S2.add(w);
   Rr = { back, t: 0, a: 0, va: 0, off: 0, w, things: [], n: 0, end: false }; let a = 0;
   for (let i = 0; i < 26; i++) { a += rnd(-.42, .42); a = clamp(a, -1.5, 1.5); if (i % 7 === 5) { const m = squishy(G.pick(), .8); m.face.material = FACES.happy; S2.add(m); Rr.things.push({ m, z: -24 - i * 6.4, a: -a * .9 + (a > 0 ? -.8 : .8), pal: 1, t: rnd(0, 6) }) } const m = star3(); m.scale.setScalar(1.35); S2.add(m); Rr.things.push({ m, z: -20 - i * 6.4, a }) }
 }
@@ -315,7 +345,7 @@ function stepRide(dt) {
   const r = Rr; if (!r) return; r.t += dt; const v = 25, dz = v * dt; r.off += dz; TU.t.value = time; TU.off.value = r.off; const bx = TU.bx.value = Math.sin(r.t * .75) * 2.2, by = TU.by.value = Math.sin(r.t * .53 + 1) * 1.7; TU.end.value = clamp((r.t - 5.6) / 1.4, 0, 1);
   let w = (keys.r - keys.l) * 2.6; if (aim !== null) w = clamp(((aim - .5) * 3.6 - r.a) * 8, -5, 5); r.va = lerp(r.va, w, Math.min(1, dt * 9)); r.a = clamp(r.a + r.va * dt, -1.75, 1.75);
   const put = (m, a, q, z) => { const d = -z; m.position.set(Math.sin(a) * q + (d > 0 ? bx * d * d * .0012 : 0), -Math.cos(a) * q + (d > 0 ? by * d * d * .0012 : 0), z) };
-  put(r.w, r.a, TR - .3 + Math.sin(time * 9) * .05, 0); r.w.rotation.set(0, 0, r.a); me2.rotation.set(.35, clamp(-r.va * .12, -.4, .4), -r.va * .06);
+  put(r.w, r.a, TR - .3 + Math.sin(time * 9) * .05, 0); r.w.rotation.set(0, 0, r.a); if (me2.kart) { me2.rotation.set(0, clamp(-r.va * .1, -.35, .35), 0); drive(me2, dt, 25, clamp(r.va / 4, -1, 1), false, false); me2.arms[0].rotation.set(-.3, 0, -2.4); me2.arms[1].rotation.set(-.3, 0, 2.4) } else me2.rotation.set(.35, clamp(-r.va * .12, -.4, .4), -r.va * .06);
   r.things = r.things.filter(o => { o.z += dz; put(o.m, o.a, TR - (o.pal ? .2 : .85), o.z); if (o.pal) { o.t += dt; o.m.rotation.set(0, 0, o.a); o.m.hold.scale.y = .8 * (1 + Math.sin(o.t * 9) * .12) } else o.m.rotation.set(0, time * 3, o.a);
     const near = Math.abs(o.z) < 1 && Math.abs(o.a - r.a) < (pow.magnet > 0 ? 3 : o.pal ? .34 : .36); if (near && !o.got) { o.got = 1; if (o.pal) { sfx.boing(); G.gain(2); o.m.hold.scale.y = .3; r.va *= -1 } else { G.gain(); sfx.star(); S2.remove(o.m); return false } } if (o.z > 7) { S2.remove(o.m); return false } return true });
   if (r.t > 7.2 && !r.end) { r.end = true; r.back() }
@@ -326,7 +356,7 @@ function stepRide(dt) {
 let base = 1;
 const api = {
   get on() { return on }, start(o) { cfg = o || {}; tunnels = 0; start() },
-  ride(back) { ride(back) }, stop() { if (on) { stopRide(); if (P) clear(); on = null; G.ask(); G.boss() } },
+  ride(back) { if (!G.level.d3) cfg = {}; ride(back) }, stop() { if (on) { stopRide(); if (P) clear(); on = null; G.ask(); G.boss() } },
   aim(x) { aim = x },
   world(w) { setWorld(w) },
   resize(q = 2) { const w = innerWidth, h = innerHeight; if (!w || !h) return; base = Math.min(devicePixelRatio || 1, q, 1.5); R.setPixelRatio(base); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() },
