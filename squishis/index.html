@@ -162,25 +162,8 @@ h2{font-size:clamp(36px,8vw,60px)}
 
 <style>
 .clock svg{width:22px;height:22px}#menu .clock{position:fixed;top:10px;left:12px}
-.clock.soon{background:#ff9ed0}
-#lock{z-index:9;flex-direction:row;justify-content:center;gap:clamp(20px,6vw,80px);background:#4b2fb0;overflow:auto}
-#lock .t{max-width:420px;color:#fff;font-size:clamp(19px,3.400vmin,28px)}#lock .t p{margin:14px 0 0}
-#lock svg.z{width:clamp(74px,20vmin,150px)}
-#pin{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2vmin,16px);color:#fff}
-#dots{display:flex;gap:14px}#dots i{width:26px;height:26px;border:4px solid #fff;border-radius:50%}#dots i.f{background:var(--sun)}
-#pin.bad #dots{animation:no .4s}@keyframes no{25%{transform:translateX(-12px)}50%{transform:translateX(12px)}75%{transform:translateX(-8px)}}
-#pmsg{min-height:1.200em;font-size:clamp(18px,3vmin,24px)}
-#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(7px,1.800vmin,14px)}
-#keys button{width:clamp(58px,14vmin,92px);height:clamp(48px,12vmin,80px);padding:0;font-size:clamp(26px,6vmin,42px);color:var(--ink);background:var(--paper);border:4px solid #2c1a78;border-radius:22px}
-#keys button:active{background:var(--sun)}#keys button:disabled{opacity:.35}
-#keys .w{grid-column:span 2;width:auto;font-size:clamp(20px,3.600vmin,26px)}
-@media(orientation:portrait){#lock{flex-direction:column}#lock .t{text-align:center}}
 </style>
-<div class="screen" id="lock" role="dialog" aria-modal="true" aria-labelledby="lt" hidden>
-  <div class="t"><svg class="z" viewBox="0 0 100 80"><path d="M12 52C8 18 34 8 52 10s42 12 38 42c-1 16-12 20-40 20S13 68 12 52z" fill="#ff9ed0" stroke="#2c1a78" stroke-width="5"/><path d="M28 44q7 7 14 0M56 44q7 7 14 0M44 57q6 5 12 0" fill="none" stroke="#2c1a78" stroke-width="4.500" stroke-linecap="round"/><path d="M76 4h12L76 18h12" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <h2 id="lt">C'est l'heure de la pause !</h2><p>Les squishis font dodo. Pour rejouer 30 minutes, un parent doit entrer le mot de passe.</p></div>
-  <div id="pin"><div>Mot de passe des parents</div><div id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="pmsg" role="status"></div><div id="keys"></div></div>
-</div>
+<script src="../pause.js"></script>
 <script>
 {
 const THREE_SRC='three.min.js';
@@ -786,26 +769,6 @@ const G={keys,sfx,toast,rnd,clamp,lerp,hash,INK,LOOK,SHAPES,KINDS,COLS,FRUITS,RA
 for(const k in FRUITS)FRUITS[k].img=G.art(96,96,()=>{c.scale(2,2);fruit(k,24,26)}).toDataURL();
 $('fl').innerHTML=Object.values(FRUITS).map(f=>'<div><img alt="" src="'+f.img+'"><b>'+f.name+'</b>'+f.txt+'</div>').join('');
 $('fok').onclick=()=>$('fruits').hidden=true;
-/* ---------- play time: 30 minutes, then the parents' password opens 30 more ----------
-   Only time spent playing counts (not the pause screen, not when the tablet sleeps). It is saved, so closing the page doesn't restart it.
-   The password is kept as a fingerprint, not in clear. This stops a child; it is not real security, since the page's code is public. */
-const PLAY=30*60,KEY='r0lfmjul3gkl';
-let left=+(store.get('squishis-temps')??PLAY),locked=false,code='',misses=0,waitTo=+store.get('squishis-attente')||0,tickAt=performance.now();if(!(left>=0&&left<=PLAY))left=PLAY;
-const print4=t=>{let a=0x9e3779b9|0,b=0x51ed270b|0;for(let r=0;r<4000;r++)for(const ch of'slime:'+t){a=Math.imul(a^ch.charCodeAt(0),0x9e3779b1);b=Math.imul(b^(a>>>13),0x85ebca6b);a^=b>>>16}return(a>>>0).toString(36)+(b>>>0).toString(36)};
-const saveTime=()=>store.set('squishis-temps',Math.max(0,Math.round(left)));
-function clock(){const m=Math.max(0,Math.ceil(left/60));for(const e of document.querySelectorAll('.clock')){if(e.dataset.m===''+m)continue;e.dataset.m=m;e.classList.toggle('soon',m<=5);e.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="#fff" stroke="#4b2fb0" stroke-width="2.500"/><path d="M12 6.500V12l4 2.500" fill="none" stroke="#4b2fb0" stroke-width="2.500" stroke-linecap="round"/></svg>'+m+' min';e.setAttribute('aria-label',m+' minutes de jeu restantes')}}
-function lock(){if(locked)return;left=0;saveTime();locked=true;code='';for(const k in keys)keys[k]=0;D?.aim(null);$('pin').classList.remove('bad');$('pmsg').textContent='';$('lock').hidden=false;for(const e of document.body.children)if(e!==$('lock'))e.inert=true;showPin();clock()}
-function unlock(){locked=false;left=PLAY;misses=0;saveTime();$('lock').hidden=true;for(const e of document.body.children)e.inert=false;last=0;clock();sfx.big();if(mode==='play')pause()}
-function showPin(){const w=Math.ceil((waitTo-Date.now())/1000);[...$('dots').children].forEach((d,i)=>d.classList.toggle('f',i<code.length));for(const b of $('keys').children)b.disabled=w>0;if(w>0)$('pmsg').textContent='Trop d\'essais. Attends '+w+' s.';else if(/^Trop/.test($('pmsg').textContent))$('pmsg').textContent=''}
-function digit(k){if(!locked||waitTo>Date.now())return;$('pin').classList.remove('bad');$('pmsg').textContent='';if(k==='x')code=code.slice(0,-1);else if(code.length<4)code+=k;sfx.land();showPin();if(code.length<4)return;
-  if(print4(code)===KEY){code='';unlock();return}code='';misses++;sfx.hurt();void $('pin').offsetWidth;$('pin').classList.add('bad');$('pmsg').textContent='Mauvais mot de passe';if(misses>=5){misses=0;waitTo=Date.now()+60000;store.set('squishis-attente',waitTo)}setTimeout(showPin,350)}
-$('keys').innerHTML=[1,2,3,4,5,6,7,8,9,0].map(n=>'<button data-k="'+n+'">'+n+'</button>').join('')+'<button class="w" data-k="x">Effacer</button>';
-$('keys').onclick=e=>{const b=e.target.closest('button');if(b)digit(b.dataset.k)};
-addEventListener('keydown',e=>{if(!locked)return;e.stopImmediatePropagation();if(/^\d$/.test(e.key)){e.preventDefault();if(!e.repeat)digit(e.key)}else if(e.key==='Backspace'){e.preventDefault();digit('x')}},true);
-setInterval(()=>{const now=performance.now(),dt=Math.min(2,(now-tickAt)/1000);tickAt=now;if(locked){showPin();return}if(document.hidden||mode==='pause')return;const was=left;left-=dt;for(const m of[5,1])if(was>m*60&&left<=m*60)toast('Encore '+m+' minute'+(m>1?'s':'')+' !',2.500);
-  if(left<=0)lock();else if(Math.floor(was/5)!==Math.floor(left/5))saveTime();clock()},1000);
-addEventListener('pagehide',()=>{if(!locked)saveTime()});
-
 /* ---------- dressing room ---------- */
 /* the kart from the side, for the dressing room */
 function kart2(col){c.lineJoin=c.lineCap='round';const[hi,,lo]=trio(col);
@@ -853,14 +816,18 @@ hold($('bJ'),'j');hold($('bT'),'t');
  c3.addEventListener('pointerdown',e=>{id=e.pointerId;try{c3.setPointerCapture(id)}catch{}at(e)});c3.addEventListener('pointermove',e=>{if(e.pointerId===id)at(e)});for(const t of['pointerup','pointercancel'])c3.addEventListener(t,e=>{if(e.pointerId===id){id=null;D?.aim(null)}})}
 addEventListener('contextmenu',e=>e.preventDefault());for(const t of['gesturestart','dblclick'])addEventListener(t,e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(!e.target.closest?.('#opts'))e.preventDefault()},{passive:false});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(!locked)saveTime()}});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 
 let last=0,acc=0;
-function frame(t){requestAnimationFrame(frame);if(locked){last=t;return}if(!last)last=t;const ms=t-last;if(ms>0&&ms<250){slow+=(ms-slow)*.03;if(slow>25&&quality>.7){quality=Math.max(.7,Math.min(quality,devicePixelRatio||1)*.75);slow=12;resize();if(D&&D.on)D.resize(quality)}}
+function frame(t){requestAnimationFrame(frame);if(Pause.locked){last=t;return}if(!last)last=t;const ms=t-last;if(ms>0&&ms<250){slow+=(ms-slow)*.03;if(slow>25&&quality>.7){quality=Math.max(.7,Math.min(quality,devicePixelRatio||1)*.75);slow=12;resize();if(D&&D.on)D.resize(quality)}}
   if(D&&D.on){const dt=Math.min(.05,(t-last)/1000);last=t;if(mode!=='pause'){if(toastT>0&&(toastT-=dt)<=0)$('toast').classList.remove('on');jumpBuf-=dt;D.step(dt)}music();D.draw();return}
   if(!$('look').hidden){time+=Math.min(.05,(t-last)/1000);last=t;drawPv();return}
   acc=Math.min(acc+(t-last)/1000,.07);last=t;while(acc>=1/120){if(mode!=='pause'&&mode!=='quiz'&&mode!=='wait'&&!(mode==='ride'))step(1/120);acc-=1/120}music();draw()}
-resize();menu();clock();if(left<=0)lock();setTimeout(()=>load3().catch(()=>{}),600);
+resize();menu();
+/* 30 minutes of play, then the parents' password: see pause.js */
+Pause.start({text:'Les squishis font dodo.',playing:()=>mode!=='pause',warn:t=>toast(t,2.500),sound:k=>sfx[{key:'land',bad:'hurt',ok:'big'}[k]](),
+  lock(){for(const k in keys)keys[k]=0;D?.aim(null)},unlock(){last=0;if(mode==='play')pause()}});
+setTimeout(()=>load3().catch(()=>{}),600);
 const boot=d=>{if(d&&d.lv>0){got=d.got||0;const g=got;start(d.lv,d.cp||0);got=g;hud()}requestAnimationFrame(frame)};
 boot();
 window.squishis={get s(){return{P,B,en,L,lv,mode,hearts,got,thorns,plats,cam,blocks,shots,items,geys,VW,VH,GY,balls,tuns,Q}},pow,eat,LOOK,setLook,openLook,get D(){return D},get mlev(){return mlev},set mlev(v){mlev=v},newQ,hint,ride,keys,press,start,step,draw,pitAt,gy};   // handy for testing from the console

@@ -33,6 +33,7 @@ nav{display:flex;gap:10px}
 nav div{display:flex;background:var(--chip);border-radius:22px}
 nav button{min-width:44px;height:44px;border-radius:22px;display:grid;place-items:center}
 nav [aria-pressed=true]{background:light-dark(#17324d,#fff);color:light-dark(#fff,#17324d)}
+header .clock{display:flex;align-items:center;gap:6px;height:44px;padding:0 14px;margin-left:auto;background:var(--chip);border-radius:22px;white-space:nowrap}
 #snd{background:var(--chip)}#snd[aria-pressed=true]{background:var(--chip);color:inherit}
 #snd[aria-pressed=false] .w{display:none}#snd[aria-pressed=true] .x{display:none}
 </style>
@@ -45,6 +46,7 @@ nav [aria-pressed=true]{background:light-dark(#17324d,#fff);color:light-dark(#ff
 </svg>
 <header>
 <h1 id="ttl">Au marché</h1>
+<div class="clock"></div>
 <nav>
 <div id="lv" role="group" aria-label="Nombre de fruits"><button id="lv3" data-n="3">3</button><button id="lv6" data-n="6">6</button><button id="lv9" data-n="9">9</button><button id="lv12" data-n="12">12</button><button id="lv18" data-n="18">18</button></div>
 <button id="snd" aria-label="Son"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/><path class="w" d="M16.500 9q2 3 0 6M19.500 6.500q4 5.500 0 11"/><path class="x" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button>
@@ -115,6 +117,7 @@ nav [aria-pressed=true]{background:light-dark(#17324d,#fff);color:light-dark(#ff
 <section id="row" aria-label="Paniers"></section>
 </div>
 
+<script src="../pause.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -287,8 +290,10 @@ const ro=new ResizeObserver(place);ro.observe($('field'));
 const start=d=>{if(d?.items?.length){S={...S,...d};draw()}else deal()};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+// 30 minutes of play shared with the other games, then the parents' password: see ../pause.js
+Pause.start({text:'Le marché est fermé.',warn:t=>{$('say').textContent=t},sound:k=>tone({key:[520],bad:[260,220],ok:[523,659,784]}[k]),lock:hush});
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&performance.now()<8000)location.reload()});navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 </body>
 </html>
