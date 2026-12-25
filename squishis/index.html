@@ -163,6 +163,13 @@ const THREE_SRC='three.min.js';
 const HERO='';                            // optional: ' Prénom', shown in the messages at the end of a level
 const INK='#4b2fb0',TAU=Math.PI*2;
 const $=id=>document.getElementById(id);
+/* Settings (look, sound, maths level) are kept in a cookie for 400 days, with a second copy in localStorage.
+   Each visit renews them; if one copy is gone, the other brings it back. */
+const store={
+  get(k){let v=null;try{const m=document.cookie.split('; ').find(c=>c.startsWith(k+'='));if(m)v=decodeURIComponent(m.slice(k.length+1))}catch{}
+    if(v===null)try{v=localStorage.getItem(k)}catch{}if(v!==null)store.set(k,v);return v},
+  set(k,v){try{document.cookie=k+'='+encodeURIComponent(v)+'; max-age=34560000; path='+location.pathname.replace(/[^/]*$/,'')+'; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'')}catch{}try{localStorage.setItem(k,v)}catch{}}
+};
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 const cv=$('cv');let c=cv.getContext('2d');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -277,7 +284,7 @@ const LOOKS={
   slime:['Couleur du sol en slime',['',...PAL.slice(0,10)]]
 };
 const LOOK={style:'carre',hair:'#7a52e0',skin:'#e8ab7d',outfit:'robe',top:'#fffdf6',bottom:'#ffd23f',shoes:'#ff5fb0',acc:'rien',acol:'#ff4d6d',ball:'#ff5fb0',slime:''};
-try{const o=JSON.parse(localStorage.getItem('squishis-look')||'{}');for(const k in LOOK){const v=LOOKS[k][1];if(k in o&&(Array.isArray(v)?v.includes(o[k]):o[k]in v))LOOK[k]=o[k]}}catch{}
+try{const o=JSON.parse(store.get('squishis-look')||'{}');for(const k in LOOK){const v=LOOKS[k][1];if(k in o&&(Array.isArray(v)?v.includes(o[k]):o[k]in v))LOOK[k]=o[k]}}catch{}
 
 /* ---------- state ---------- */
 let L,T,lv=0,mode='menu',time=0,shake=0,toastT=0,total=0;
@@ -318,7 +325,7 @@ function mob(type,x,k,shape=pick()){const[w,h]=SHAPES[shape];return{type,shape,c
 
 /* ---------- sound: everything is synthesised ---------- */
 let AC,out,muted=false,beat=0,beatT=0;
-try{muted=localStorage.getItem('squishis-muet')==='1'}catch{}
+muted=store.get('squishis-muet')==='1';
 $('snd').classList.toggle('off',muted);
 function wake(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();out=AC.createGain();out.gain.value=muted?0:.5;out.connect(AC.destination)}catch{return}}if(AC.state==='suspended')AC.resume().catch(()=>{})}
 function tone(f0,f1,d,vol=.3,type='sine',when=0){if(!AC||muted)return;const t=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.02)}
@@ -726,7 +733,7 @@ function menuScene(dt){const mid=VW/2,g=Math.min(170,VW*.24);cam.x=100;cam.y=0;P
   en.forEach(e=>{e.t+=dt*.6;e.x=100+mid+g*.35+e.i*Math.min(84,VW*.13);e.vy+=1500*dt;e.y+=e.vy*dt;e.sv+=(-160*e.sq-8*e.sv)*dt;e.sq=clamp(e.sq+e.sv*dt,-.6,.4);e.max=1;const s=surf(e.x);if(e.y>=s){if(e.vy>100){poke(e.x,e.vy*.3);e.sv-=2.500}e.y=s;e.vy=0;if((time+e.i*.6)%2<dt*1.500){e.vy=-300;e.sv=2}}})}
 
 /* ---------- maths: +, −, × ; gets harder after 2 right answers in a row, easier after 2 misses ---------- */
-let mlev=1,streak=0,opi=Math.random()*3|0,Q=null;try{mlev=clamp(+localStorage.getItem('squishis-calcul')||1,1,5)}catch{}
+let mlev=1,streak=0,opi=Math.random()*3|0,Q=null;mlev=clamp(+store.get('squishis-calcul')||1,1,5);
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 function newQ(){const op=['+','−','×'][opi++%3],m=mlev;let a,b,good;
   if(op==='+'){const top=[10,20,20,60,100][m-1];good=ri(m<3?3:11,top);a=ri(1,good-1);b=good-a;if(m===4){b=ri(2,9);a=ri(11,top-b);good=a+b}}
@@ -736,7 +743,7 @@ function newQ(){const op=['+','−','×'][opi++%3],m=mlev;let a,b,good;
   return Q={a,b,op,good,text:a+' '+op+' '+b,list:[...set].sort(()=>Math.random()-.5),miss:0}}
 function judge(q,v){const ok=v===q.good;if(ok){if(!q.miss){streak=Math.max(0,streak)+1;if(streak>1){mlev=Math.min(5,mlev+1);streak=0}}}
   else if(!q.miss++){streak=Math.min(0,streak)-1;if(streak<-1){mlev=Math.max(1,mlev-1);streak=0}}
-  try{localStorage.setItem('squishis-calcul',mlev)}catch{}return ok}
+  store.set('squishis-calcul',mlev);return ok}
 function hint(q){const n=(k,cls='',off=0)=>{const big=k>20,t=big?Math.floor(k/10):0,u=big?k%10:k;return'<div class="'+cls+'">'+'<i class="t">10</i>'.repeat(t)+Array.from({length:u},(_,i)=>'<i'+(i>=u-off?' class="x"':'')+'></i>').join('')+'</div>'};
   if(q.op==='×')return Array.from({length:q.a},(_,i)=>n(q.b,i%2?'b':'')).join('');if(q.op==='+')return n(q.a)+'<span>+</span>'+n(q.b,'b');return q.a<=20?n(q.a,'',q.b):n(q.a)+'<span>−</span>'+n(q.b,'b')}
 function enter(g){mode='quiz';for(const k in keys)keys[k]=0;finger=null;const q=newQ();sfx.flag();$('toast').classList.remove('on');$('qt').textContent='Trouve la réponse pour entrer dans le tunnel !';$('qq').textContent=q.text+' = ?';$('qh').innerHTML='';
@@ -765,7 +772,7 @@ $('fok').onclick=()=>$('fruits').hidden=true;
 function drawPv(){const k=$('pv'),o=c;c=k.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,480,640);const sl=trio(LOOK.slime||'#ff5fb0');c.beginPath();c.moveTo(-20,560);for(let x=0;x<=500;x+=20)c.lineTo(x,560+Math.sin(x/46+time*2)*8);c.lineTo(500,700);c.lineTo(-20,700);c.closePath();c.fillStyle=sl[1];c.fill();line(9);
   const b=Math.abs(Math.sin(time*2.600)),y=568-Math.max(0,b-.35)*40;c.save();c.translate(236,y);c.scale(5.700*(1+(.5-b)*.05),5.700*(1-(.5-b)*.05));doll(LOOK,{sw:Math.sin(time*2.600)*.25});c.restore();dot(410,500+Math.sin(time*3)*14,30,LOOK.ball);line(9);dot(400,488+Math.sin(time*3)*14,8,'#fff');c=o}
 function drawOpts(){$('opts').innerHTML=Object.entries(LOOKS).map(([k,[t,v]])=>'<fieldset><legend>'+t+'</legend>'+(Array.isArray(v)?v.map((h,i)=>h?'<button class="sw" style="background:'+h+'" data-k="'+k+'" data-v="'+h+'" aria-label="'+t+' '+(i+1)+'" aria-pressed="'+(LOOK[k]===h)+'"></button>':'<button data-k="'+k+'" data-v="" aria-pressed="'+!LOOK[k]+'">Comme le niveau</button>'):Object.entries(v).map(([q,n])=>'<button data-k="'+k+'" data-v="'+q+'" aria-pressed="'+(LOOK[k]===q)+'">'+n+'</button>')).join('')+'</fieldset>').join('')}
-function setLook(o){Object.assign(LOOK,o);try{localStorage.setItem('squishis-look',JSON.stringify(LOOK))}catch{}for(const b of $('opts').querySelectorAll('button'))b.setAttribute('aria-pressed',LOOK[b.dataset.k]===b.dataset.v)}
+function setLook(o){Object.assign(LOOK,o);store.set('squishis-look',JSON.stringify(LOOK));for(const b of $('opts').querySelectorAll('button'))b.setAttribute('aria-pressed',LOOK[b.dataset.k]===b.dataset.v)}
 $('opts').onclick=e=>{const b=e.target.closest('button');if(b){setLook({[b.dataset.k]:b.dataset.v});sfx.land()}};
 $('lrand').onclick=()=>{const o={};for(const k in LOOKS){if(k==='skin')continue;const v=LOOKS[k][1],a=Array.isArray(v)?v:Object.keys(v);o[k]=a[Math.random()*a.length|0]}setLook(o);sfx.boing()};
 $('lok').onclick=()=>{$('look').hidden=true;$('snd').hidden=false;load(0)};
@@ -785,7 +792,7 @@ function pause(){if(mode!=='play')return;mode='pause';D?.aim(null);panel('Pause'
 $('levels').innerHTML=[['Sauter',[1,2,3],''],['Voler',[4,5],'f']].map(([t,a,k])=>'<div class="'+k+'">'+t+a.map(n=>'<button data-n="'+n+'" aria-label="'+t+', niveau '+LEVELS[n].no+' : '+LEVELS[n].name+'">'+LEVELS[n].no+'</button>').join('')+'</div>').join('')+'<div class="o"><button data-o="look">Habiller</button><button data-o="fruits">Fruits</button></div>';
 $('levels').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.o==='look')openLook();else if(b.dataset.o)$('fruits').hidden=false;else start(+b.dataset.n)};
 $('play').onclick=()=>start(1);$('playfly').onclick=()=>start(4);$('play3').onclick=()=>start(6);$('pause').onclick=pause;
-$('snd').onclick=()=>{muted=!muted;wake();if(out)out.gain.value=muted?0:.5;$('snd').classList.toggle('off',muted);try{localStorage.setItem('squishis-muet',muted?'1':'0')}catch{}};
+$('snd').onclick=()=>{muted=!muted;wake();if(out)out.gain.value=muted?0:.5;$('snd').classList.toggle('off',muted);store.set('squishis-muet',muted?'1':'0')};
 
 const MAP={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',Space:'j',KeyW:'j',KeyX:'t',KeyF:'t',KeyE:'t',Enter:'t',ArrowDown:'t'};
 const key=e=>L.fly?{ArrowDown:'t2',KeyS:'t2',Space:'t'}[e.code]||MAP[e.code]:MAP[e.code];
