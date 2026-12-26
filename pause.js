@@ -1,4 +1,4 @@
-/* Play time shared by all the games: 30 minutes, then the parents' password opens 30 more.
+/* Play time shared by all the games: 1 hour, then the parents' password opens 1 more.
    Only time spent playing counts. What is left is saved (cookie + localStorage) for the whole site, so closing a game,
    reloading it or switching to another one doesn't restart it.
    The password is kept as a fingerprint, not in clear. This stops a child; it is not real security, since this code is public.
@@ -10,7 +10,7 @@
    Every element with class "clock" shows the minutes left; it gets class "soon" for the last five.
    A link with class "home" (href="../") goes back to the street of games without piling up pages behind the tablet's back button. */
 window.Pause = (() => {
-  const PLAY = 30 * 60, KEY = 'r0lfmjul3gkl', TIME = 'jeux-temps', WAIT = 'jeux-attente';
+  const PLAY = 60 * 60, KEY = 'r0lfmjul3gkl', TIME = 'jeux-temps', WAIT = 'jeux-attente';
   const src = document.currentScript?.src, dir = src ? new URL('.', src).pathname : location.pathname.replace(/[^/]+\/[^/]*$/, '') || '/';            // the folder that holds all the games
   const cookie = k => { try { const m = document.cookie.split('; ').find(c => c.startsWith(k + '=')); return m ? m.slice(k.length + 1) : null } catch { return null } };
   const local = k => { try { return localStorage.getItem(k) } catch { return null } };
@@ -60,7 +60,7 @@ window.Pause = (() => {
     box = document.createElement('div'); box.id = 'pz'; box.hidden = true; for (const [k, v] of [['role', 'dialog'], ['aria-modal', 'true'], ['aria-labelledby', 'pz-h']]) box.setAttribute(k, v);
     box.innerHTML = `<div class="pz-t"><svg viewBox="0 0 100 80" aria-hidden="true"><path d="M12 52C8 18 34 8 52 10s42 12 38 42c-1 16-12 20-40 20S13 68 12 52z" fill="#ff9ed0" stroke="#2c1a78" stroke-width="5"/><path d="M28 44q7 7 14 0M56 44q7 7 14 0M44 57q6 5 12 0" fill="none" stroke="#2c1a78" stroke-width="4.500" stroke-linecap="round"/><path d="M76 4h12L76 18h12" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 id="pz-h">C'est l'heure de la pause !</h2><p></p></div>
 <div class="pz-pin"><div>Mot de passe des parents</div><div class="pz-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="pz-msg" role="status"></div><div class="pz-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-k="${n}">${n}</button>`).join('')}<button class="w" data-k="x">Effacer</button></div></div>`;
-    $ = q => box.querySelector(q); $('p').textContent = (o.text ? o.text + ' ' : '') + 'Pour rejouer 30 minutes, un parent doit entrer le mot de passe.'; document.body.append(box);
+    $ = q => box.querySelector(q); $('p').textContent = (o.text ? o.text + ' ' : '') + 'Pour rejouer 1 heure, un parent doit entrer le mot de passe.'; document.body.append(box);
     $('.pz-keys').onclick = e => { const b = e.target.closest('button'); if (b) digit(b.dataset.k) };
     addEventListener('keydown', e => { if (!locked) return; e.stopImmediatePropagation(); if (/^\d$/.test(e.key)) { e.preventDefault(); if (!e.repeat) digit(e.key) } else if (e.key === 'Backspace') { e.preventDefault(); digit('x') } }, true);
     addEventListener('pagehide', () => { if (!locked) save() }); addEventListener('pageshow', e => { if (e.persisted) sync() });

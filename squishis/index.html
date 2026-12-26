@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Le monde des squishis monstres</title>
-<meta name="claude:search" content="Jeu de plateforme pour enfants, à la manière des jeux de saut classiques. Une petite fille court dans une jungle au sol en slime, écrase des squishis monstres, lance du slime, grandit avec un fruit magique et affronte le grand Slime. Trois jeux, 13 niveaux : sauter, piloter un mini kart ou courir dans un monde en 3D. Minuterie de 30 minutes avec code parent. Tunnels de calcul, 5 fruits magiques, personnage à habiller. Clavier ou tactile. Platformer game, slime jungle, squishy monsters.">
+<meta name="claude:search" content="Jeu de plateforme pour enfants, à la manière des jeux de saut classiques. Une petite fille court dans une jungle au sol en slime, écrase des squishis monstres, lance du slime, grandit avec un fruit magique et affronte le grand Slime. Trois jeux, 13 niveaux : sauter, piloter un mini kart ou courir dans un monde en 3D. Minuterie de 1 heure avec code parent. Tunnels de calcul, 5 fruits magiques, personnage à habiller. Clavier ou tactile. Platformer game, slime jungle, squishy monsters.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="color-scheme" content="light only">
 <meta name="robots" content="noindex,nofollow">
@@ -824,7 +824,7 @@ function frame(t){requestAnimationFrame(frame);if(Pause.locked){last=t;return}if
   if(!$('look').hidden){time+=Math.min(.05,(t-last)/1000);last=t;drawPv();return}
   acc=Math.min(acc+(t-last)/1000,.07);last=t;while(acc>=1/120){if(mode!=='pause'&&mode!=='quiz'&&mode!=='wait'&&!(mode==='ride'))step(1/120);acc-=1/120}music();draw()}
 resize();menu();
-/* 30 minutes of play, then the parents' password: see pause.js */
+/* 1 hour of play, then the parents' password: see pause.js */
 Pause.start({text:'Les squishis font dodo.',playing:()=>mode!=='pause',warn:t=>toast(t,2.500),sound:k=>sfx[{key:'land',bad:'hurt',ok:'big'}[k]](),
   lock(){for(const k in keys)keys[k]=0;D?.aim(null)},unlock(){last=0;if(mode==='play')pause()}});
 setTimeout(()=>load3().catch(()=>{}),600);

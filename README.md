@@ -19,7 +19,7 @@ Pas de prénom d'enfant dans ce dépôt : il est public.
 
 ## Temps de jeu (tous les jeux)
 
-`pause.js` : 30 minutes de jeu communes à tous les jeux, puis le mot de passe des parents ouvre 30 minutes de plus. **Chaque nouveau jeu doit l'utiliser**, avec le même mot de passe :
+`pause.js` : 1 heure de jeu commune à tous les jeux, puis le mot de passe des parents ouvre 1 heure de plus. **Chaque nouveau jeu doit l'utiliser**, avec le même mot de passe :
 
 1. `<script src="../pause.js"></script>` avant le script du jeu ;
 2. un élément `<div class="clock"></div>` là où afficher les minutes restantes ;

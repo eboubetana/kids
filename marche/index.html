@@ -291,7 +291,7 @@ const ro=new ResizeObserver(place);ro.observe($('field'));
 const start=d=>{if(d?.items?.length){S={...S,...d};draw()}else deal()};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
-// 30 minutes of play shared with the other games, then the parents' password: see ../pause.js
+// 1 hour of play shared with the other games, then the parents' password: see ../pause.js
 Pause.start({text:'Le marché est fermé.',warn:t=>{$('say').textContent=t},sound:k=>tone({key:[520],bad:[260,220],ok:[523,659,784]}[k]),lock:hush});
 }
 if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&performance.now()<8000)location.reload()});navigator.serviceWorker.register('sw.js').catch(()=>{})}
