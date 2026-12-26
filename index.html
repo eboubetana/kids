@@ -28,22 +28,24 @@ h1{margin:0 auto 0 0;font-size:clamp(34px,6.500vmin,60px);line-height:1;font-wei
 #install{background:var(--ink);color:#fff}
 .sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
 .cloud{position:fixed;z-index:-1;width:clamp(96px,15vmin,170px);left:7%;top:19%}.cloud+.cloud{left:auto;right:9%;top:14%;scale:-1 1}
-#street{display:flex;align-items:flex-end;justify-content:safe center;gap:clamp(18px,5vw,72px);overflow:auto hidden;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 max(24px,4vw) var(--road);
+#street{display:flex;align-items:flex-end;gap:clamp(18px,5vw,72px);overflow:auto hidden;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 max(24px,4vw) var(--road);
   background:linear-gradient(var(--ink) 5px,#fff0 0) bottom/100% var(--road) no-repeat local,
     repeating-linear-gradient(90deg,#fff 0 46px,#fff0 0 92px) 0 calc(100% - var(--road)*.36)/100% 7px no-repeat local,
     linear-gradient(#c9bdf5 26%,var(--ink) 0 calc(26% + 5px),#7a5fd6 0) bottom/100% var(--road) no-repeat local}
 #street::-webkit-scrollbar{display:none}
-.house{position:relative;flex:none;height:var(--h);aspect-ratio:260/400;container-type:size;scroll-snap-align:center;color:inherit;text-decoration:none;transform-origin:50% 100%;transition:transform .14s;touch-action:manipulation}
+.house{position:relative;flex:none;height:var(--h);width:calc(var(--h)*.65);--c:calc(var(--h)*.0065);scroll-snap-align:center;color:inherit;text-decoration:none;transform-origin:50% 100%;transition:transform .14s;touch-action:manipulation}
+.house:first-child{margin-left:auto}.house:last-child{margin-right:auto}
 .house:active,.house.in{transform:scale(1.04,.95)}
 .house:focus-visible{outline:5px solid var(--paper);outline-offset:4px;border-radius:24px}
 .house>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.house b{position:absolute;left:7%;right:7%;top:32%;height:17%;display:grid;place-items:center;padding:0 3cqw;background:var(--paper);border:max(3px,2.300cqw) solid var(--ink);border-radius:5cqw;font-weight:400;font-size:12cqw;line-height:.95;text-align:center;text-wrap:balance}
-.house b.long{font-size:10.500cqw}
-.house img{position:absolute;left:19%;width:62%;bottom:0;height:47.500%;object-fit:cover;border:max(3px,2.300cqw) solid var(--ink);border-bottom:0;border-radius:31cqw 31cqw 0 0;background:var(--paper)}
+.house b{position:absolute;left:7%;right:7%;top:32%;height:17%;display:grid;place-items:center;padding:0 calc(var(--c)*3);background:var(--paper);border:max(3px,calc(var(--c)*2.3)) solid var(--ink);border-radius:calc(var(--c)*5);font-weight:400;font-size:calc(var(--c)*12);line-height:.95;text-align:center;text-wrap:balance}
+.house b.long{font-size:calc(var(--c)*10.5)}
+.house img{position:absolute;left:19%;width:62%;bottom:0;height:47.500%;object-fit:cover;border:max(3px,calc(var(--c)*2.3)) solid var(--ink);border-bottom:0;border-radius:calc(var(--c)*31) calc(var(--c)*31) 0 0;background:var(--paper)}
 #none{align-self:center;max-width:22em;text-align:center;font-size:30px}
 @media(max-height:520px){.cloud{display:none}:root{--h:calc(100dvh - var(--road) - 66px)}header{padding-top:8px}}
 @media(prefers-reduced-motion:reduce){.house{transition:none}}
 </style>
+<script src="compat.js"></script>
 </head>
 <body>
 <svg class="sky" viewBox="0 0 1200 750" preserveAspectRatio="xMidYMax slice" aria-hidden="true" stroke="#4b2fb0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">

@@ -23,6 +23,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:none}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script src="../compat.js"></script>
 </head>
 <body>
 <style>
@@ -788,7 +789,7 @@ $('lok').onclick=()=>{$('look').hidden=true;$('snd').hidden=false;load(0)};
 function openLook(){drawOpts();$('look').hidden=false;$('snd').hidden=true;$('opts').scrollTop=0}
 
 /* ---------- screens ---------- */
-let touchy=matchMedia('(hover:none)').matches;
+let touchy=matchMedia('(hover:none)').matches&&!Manette.tv;
 function ui(){const play=mode!=='menu';$('hud').hidden=!play;$('pads').hidden=!(mode==='play'&&touchy);$('menu').hidden=play;$('snd').hidden=mode==='play'||mode==='ride'||mode==='wait'||mode==='won'&&$('panel').hidden;if(!play)$('boss').hidden=true;$('pause').hidden=mode!=='play'}
 function start(n,from=0){wake();
   if(LEVELS[n].d3&&!D){mode='menu';$('panel').hidden=true;toast('Le monde en 3D arrive…',30);load3().then(()=>{$('toast').classList.remove('on');if(mode==='menu')start(n)}).catch(()=>toast('Pas de 3D ici. Vérifie la connexion.',3));return}
@@ -808,7 +809,7 @@ const key=e=>MAP[e.code];
 function press(k,v){if(k==='j'&&v&&!keys.j)jumpBuf=.14;if(k==='j'&&!v&&P&&P.vy<-320&&P.vy>-770&&!P.held)P.vy*=.55;keys[k]=v?1:0}
 addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){if(mode==='play')pause();else if(mode==='pause')$('p1').click();return}if(mode==='quiz'&&/^(Digit|Numpad)[123]$/.test(e.code)){$('qa').children[e.code.slice(-1)-1]?.click();return}const k=key(e);if(!k||mode!=='play'&&mode!=='ride')return;e.preventDefault();if(!e.repeat)press(k,1)});
 addEventListener('keyup',e=>{const k=key(e);if(k)press(k,0)});
-addEventListener('pointerdown',e=>{wake();if(e.pointerType==='touch'&&!touchy){touchy=true;ui()}},true);
+addEventListener('pointerdown',e=>{wake();if(e.pointerType==='touch'&&!touchy&&!Manette.tv){touchy=true;ui()}},true);
 const hold=(el,k)=>{const off=()=>{press(k,0);el.classList.remove('on')};el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch{}press(k,1);el.classList.add('on')});for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,off)};
 hold($('bJ'),'j');hold($('bT'),'t');
 {const d=$('dir');let id=null;const set=e=>{const r=d.getBoundingClientRect(),right=e.clientX>r.left+r.width/2;press('l',!right);press('r',right);$('bL').classList.toggle('on',!right);$('bR').classList.toggle('on',right)},off=e=>{if(e.pointerId!==id)return;id=null;press('l',0);press('r',0);$('bL').classList.remove('on');$('bR').classList.remove('on')};
@@ -832,8 +833,16 @@ Manette.start({esc:true,play:()=>mode==='play'||mode==='ride'||mode==='wait',
   press(n,v){if(n==='start'){if(v)pause();return}const k=T[n];if(!k)return;on[n]=v;press(k,Object.keys(T).some(q=>T[q]===k&&on[q])?1:0)},
   screen:()=>mode+['quiz','look','fruits','panel'].map(open)+$('pt').textContent,
   first:()=>open('fruits')?['#fok']:open('look')?['#opts [aria-pressed=true]','#lok']:open('panel')?['#p1']:open('quiz')?['#qa button']:['#play'],
-  back(){if(open('fruits'))$('fok').click();else if(open('look'))$('lok').click();else if(mode==='pause')$('p1').click();else return mode==='menu'?false:undefined},
+  back(){if(mode==='play')pause();else if(open('fruits'))$('fok').click();else if(open('look'))$('lok').click();else if(mode==='pause')$('p1').click();else return mode==='menu'?false:undefined},
   menu(){if(mode==='pause')$('p1').click()},wake(){wake();if(touchy){touchy=false;ui()}}})}
+/* A TV that only gives a cursor (Silk on Fire TV, LG Magic Remote): she walks towards the cursor, a click jumps, and the slime flies by itself when a monster is ahead */
+{let on=false,cx=0,wait=0,told=false;const live=()=>mode==='play'||mode==='ride',off=()=>{if(!on)return;on=false;for(const k of['l','r','t','j'])press(k,0);D?.aim(null)};
+const begin=e=>{cx=e.clientX;if(on)return;on=true;if(!told){told=true;setTimeout(()=>toast('Bouge le curseur, clique pour sauter !',3),live()&&Manette.tv?2300:0)}};
+addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&!Manette.tv)return;cx=e.clientX;if(!on&&Manette.tv&&live()&&!Manette.active&&performance.now()>wait)begin(e)});
+for(const q of[cv,$('c3')])q.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!Manette.tv||!live())return;begin(e);press('j',1);setTimeout(()=>press('j',0),260)});
+addEventListener('keydown',()=>{wait=performance.now()+1500;off()});
+setInterval(()=>{if(!on)return;if(Manette.active||!live())return off();if(D&&D.on){D.aim(cx/innerWidth);keys.t=mode==='play'?1:0;return}
+  const d=cx/innerWidth*VW-(P.x-cam.x),near=e=>{const x=(e.x-P.x)*P.dir;return x>0&&x<340};press('r',d>VW*.045);press('l',d<-VW*.045);keys.t=en.some(e=>!e.dead&&near(e))||B&&B.st!=='sleep'&&near(B)?1:0},40)}
 /* 1 hour of play, then the parents' password: see pause.js */
 Pause.start({text:'Les squishis font dodo.',playing:()=>mode!=='pause',warn:t=>toast(t,2.500),sound:k=>sfx[{key:'land',bad:'hurt',ok:'big'}[k]](),
   lock(){for(const k in keys)keys[k]=0;D?.aim(null)},unlock(){last=0;if(mode==='play')pause()}});

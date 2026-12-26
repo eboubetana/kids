@@ -13,6 +13,7 @@
    Names: a b x y lb rb lt rt select start up down left right */
 window.Manette = (() => {
   const NAMES = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'select', 'start', 'ls', 'rs', 'up', 'down', 'left', 'right'], DIRS = ['up', 'down', 'left', 'right'], ARROW = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }, born = performance.now();
+  const TV = /Silk|\bAFT|Web0S|webOS|SMART-TV|SmartTV|Tizen|BRAVIA|CrKey|Android TV|GoogleTV/i.test(navigator.userAgent), COLOR = { 403: 'b', 404: 'a', 405: 'y', 406: 'x' };                  // the coloured keys of a TV remote are the colours of the Xbox buttons
   let o = {}, started = false, active = false, pad = false, cur = null, at = null, seenKey = null, ring = null, last = 0, busyAt = -1e9, told = false, guard = false, backAt = -1e9, was = {}, first = true, frameNo = 0, wasPlaying = false, calm = -1e9; const next = {}, held = {}, dead = {}, still = () => performance.now() - calm < 300;
   const locked = () => !!window.Pause?.locked, playing = () => !locked() && !!o.play?.(), holding = () => !locked() && !!o.hold?.();
 
@@ -34,7 +35,7 @@ window.Manette = (() => {
   const busy = () => { const s = read(); if (s.any) busyAt = performance.now(); return performance.now() - busyAt < 250 };
   /* Some TV browsers also move a mouse cursor or send keys for the same button: the controller already did the job, so that echo is dropped. */
   for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'pointermove', 'mousemove']) addEventListener(t, e => {
-    if (!e.isTrusted) return; if (busy()) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault() } else if (t === 'pointerdown') rest();
+    if (!e.isTrusted) return; if (busy()) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault() } else if (t === 'pointerdown') { rest(); if (TV) hold() }
   }, true);
 
   /* ---------- the ring ---------- */
@@ -72,8 +73,9 @@ window.Manette = (() => {
   function wake() {
     if (!ring) { ring = document.createElement('div'); ring.id = 'mf'; const s = document.createElement('style'); s.textContent = '.mf-on :focus-visible{outline-color:transparent!important}#mf{position:fixed;z-index:120;pointer-events:none;border:5px solid #fff;box-shadow:0 0 0 5px #2b1240,0 0 26px 8px #ffffffb0;transition:left .09s,top .09s,width .09s,height .09s;left:0;top:0}#mf[hidden]{display:none}#mfh{position:fixed;z-index:119;left:50%;top:70px;translate:-50% 0;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;width:max-content;max-width:96vw;padding:7px 18px;border-radius:26px;background:#2b1240e8;color:#fff;font-size:17px;line-height:1.3;pointer-events:none;transition:opacity .4s}.mb{display:inline-grid;place-items:center;min-width:1.45em;height:1.45em;padding:0 .3em;border-radius:1em;font:800 .86em/1 system-ui,sans-serif;color:#fff;background:#3b2a5f;border:2px solid #0004;vertical-align:-.25em}.mb.A{background:#1f9d3a}.mb.B{background:#d8322b}.mb.X{background:#1f74d8}.mb.Y{background:#e0a100}'; document.head.append(s); document.body.append(ring) }
     if (!active) { active = true; document.documentElement.classList.add('mf-on'); seenKey = null; o.wake?.() } if (!told) { told = true; help() }
-    if (!guard && started && document.querySelector('a.home')) { guard = true; try { history.pushState({ mf: 1 }, '') } catch { guard = false } }              // the TV's back key then closes a panel instead of the game
+    hold();
   }
+  function hold() { if (!guard && started && document.querySelector('a.home')) { guard = true; try { history.pushState({ mf: 1 }, '') } catch { guard = false } } }              // the TV's back key then closes a panel instead of the game
   function rest() { if (!active) return; active = false; pad = false; document.documentElement.classList.remove('mf-on'); if (ring) ring.hidden = true }
   const glyph = n => pad || n !== 'A' ? `<b class="mb ${n}">${n}</b>` : '<b class="mb A">OK</b>';
   function help() {
@@ -83,10 +85,10 @@ window.Manette = (() => {
 
   /* ---------- remote and keyboard ---------- */
   addEventListener('keydown', e => {
-    if (!started) return; const d = ARROW[e.key], enter = e.key === 'Enter' || e.key === 'Select' || e.keyCode === 23, bk = e.key === 'GoBack' || e.key === 'BrowserBack' || e.keyCode === 4; if (!d && !enter && !bk && e.key !== 'Escape') return; if (busy()) { e.preventDefault(); e.stopImmediatePropagation(); return }
+    if (!started) return; const co = COLOR[e.keyCode]; if (co) { e.preventDefault(); if (!e.repeat) emit(co, true); return } const d = ARROW[e.key], enter = e.key === 'Enter' || e.key === 'Select' || e.keyCode === 23, bk = e.key === 'GoBack' || e.key === 'BrowserBack' || e.keyCode === 4 || e.keyCode === 461 || e.keyCode === 10009; if (!d && !enter && !bk && e.key !== 'Escape') return; if (busy()) { e.preventDefault(); e.stopImmediatePropagation(); return }
     if (playing() && !o.keys) return; if (e.key === 'Escape' && o.esc) return; e.preventDefault(); e.stopImmediatePropagation(); const n = d || (enter ? 'a' : 'b'); if (e.repeat && (n === 'a' || n === 'b')) return; const asleep = !active; wake(); if (d) { if (!held[d] || !playing()) { held[d] = true; if (playing()) o.press?.(d, true); else if (!dead[d] && !still()) asleep ? settle() : go(d) } } else emit(n, true);
   }, true);
-  addEventListener('keyup', e => { const d = ARROW[e.key]; if (d) dead[d] = false; if (d && held[d]) { held[d] = false; if (o.keys && playing()) o.press?.(d, false) } }, true);
+  addEventListener('keyup', e => { if (started && COLOR[e.keyCode]) emit(COLOR[e.keyCode], false); const d = ARROW[e.key]; if (d) dead[d] = false; if (d && held[d]) { held[d] = false; if (o.keys && playing()) o.press?.(d, false) } }, true);
   addEventListener('blur', () => { for (const k in held) held[k] = false });
 
   function buttons(s) { if (s.any && !pad) { pad = true; if (active) o.wake?.() } const old = was; was = s; for (const n of NAMES) if (!!s[n] !== !!old[n]) emit(n, !!s[n]) }
@@ -101,5 +103,5 @@ window.Manette = (() => {
     const r = rect(cur), g = 7, q = parseFloat(getComputedStyle(cur).borderTopLeftRadius) || 14; ring.hidden = false; Object.assign(ring.style, { left: r.left - g + 'px', top: r.top - g + 'px', width: r.width + 2 * g + 'px', height: r.height + 2 * g + 'px', borderRadius: Math.min(q, r.height / 2) + g + 'px' }); at = mid(r);
   }
   requestAnimationFrame(frame);
-  return { start(options) { o = options || {}; started = true }, focus, glyph, read, get active() { return active }, get pad() { return pad }, get guard() { return guard }, get cur() { return cur } };
+  return { start(options) { o = options || {}; started = true }, focus, glyph, read, tv: TV, get active() { return active }, get pad() { return pad }, get guard() { return guard }, get cur() { return cur } };
 })();

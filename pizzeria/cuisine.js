@@ -129,7 +129,7 @@ function down(e) {
   else move(e);
 }
 function move(e) {
-  if (!on || e.pointerId !== ptr) return; const p = pos(e), a = trail.at(-1), d = Math.hypot(p.x - a.x, p.y - a.y); idle = 0; far += d;
+  if (!on || e.pointerId !== ptr && !sticky) return; const p = pos(e), a = trail.at(-1), d = Math.hypot(p.x - a.x, p.y - a.y); idle = 0; far += d;
   if (held) { held.x = p.x; held.y = p.y; if (Math.hypot(p.x - held.sx, p.y - held.sy) > .06) { held.go = 1; if (held.from !== undefined && P.tops[held.from] === held.t) { P.tops.splice(held.from, 1); held.from = undefined; held.old = 1; changed() } } return }
   trail.push(p); if (trail.length > 24) trail.shift();
   if (step === 'pate' && P.dough < 1 && hitP(p) < 1.25) { P.a = Math.atan2(p.y - a.y, p.x - a.x); P.st = Math.min(1, (P.st || 0) + d * 1.5); P.dough = Math.min(1, P.dough + d * .085); travel += d; if (travel > .5) { travel = 0; G.sfx('roll'); puff(p.x, p.y, '#fff8e8', 3, .5) } if (P.dough === 1) { G.sfx('ta'); puff(0, 0, '#fff8e8', 18, 1.4); changed() } }
@@ -142,7 +142,7 @@ function move(e) {
   if (step === 'coupe' && P.parts && P.cuts.length < P.parts / 2) { const s = trail[0], l = Math.hypot(p.x - s.x, p.y - s.y); if (l > .95) { const off = Math.abs((p.x - s.x) * s.y - (p.y - s.y) * s.x) / l; if (off < .42) { cut(Math.atan2(p.y - s.y, p.x - s.x)); trail = [p] } } }
 }
 function up(e) {
-  if (e.pointerId !== ptr) return; if (e.pointerType === 'mouse' && far < .05 && (step === 'pate' && P.dough < 1 || step === 'sauce' && tool && P.sauced < 1 || step === 'fromage' && tool && !P.rich)) { sticky = true; return } ptr = null;   // a TV cursor can click but not drag: after a click the tool follows it until the next one
+  if (e.pointerId !== ptr) return; if ((e.pointerType === 'mouse' || window.Manette?.tv) && far < .05 && (step === 'pate' && P.dough < 1 || step === 'sauce' && tool && P.sauced < 1 || step === 'fromage' && tool && !P.rich)) { sticky = true; return } ptr = null;   // a TV cursor can click but not drag: after a click the tool follows it until the next one
   if (held) { const h = held; held = null; if (!h.go && h.from !== undefined) { if (tool) place(tool, h.sx + .05, h.sy + .05) } else if (!place(h.k, h.x, h.y)) { if (h.old) { G.sfx('away'); puff(h.x, h.y, '#fff', 5) } changed() } }
   if (step === 'coupe' && P.parts && trail.length && Math.hypot(trail[0].x - pos(e).x, trail[0].y - pos(e).y) < .1 && hitP(pos(e)) > .15 && hitP(pos(e)) < 1.1 && P.cuts.length < P.parts / 2) cut(Math.atan2(pos(e).y, pos(e).x));   // a tap on a dotted line also cuts
 }

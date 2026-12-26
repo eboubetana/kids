@@ -28,6 +28,10 @@ Pas de prénom d'enfant dans ce dépôt : il est public.
 2. `Manette.start({...})` juste avant `Pause.start` (options décrites dans `manette.js`) : au moins `screen` et `first`, et `play` + `press` ou `stick` quand le jeu se joue directement au stick ;
 3. `'../manette.js'` dans `FILES` du `sw.js` du jeu.
 
+`compat.js` (dans `<head>`, juste après `<style>`, et dans `FILES`) ajoute ce qui manque aux navigateurs de télé plus anciens (LG webOS 22 à 25, Chromium 87 à 120).
+
+Sur une télé qui ne donne qu'un curseur (Silk, Magic Remote de LG), le jeu doit rester jouable au clic : `Manette.tv` dit si c'est une télé.
+
 `manette.html` montre ce que le navigateur reçoit de la manette, pour chercher un problème.
 
 ## Temps de jeu (tous les jeux)
