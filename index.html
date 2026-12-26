@@ -54,6 +54,7 @@ h1{margin:0 auto 0 0;font-size:clamp(34px,6.500vmin,60px);line-height:1;font-wei
 <svg class="cloud" viewBox="116 138 172 98" aria-hidden="true" stroke="#4b2fb0" stroke-width="6" stroke-linejoin="round"><path d="M150 230c-34 0-38-44-6-48 2-40 58-46 70-14 30-18 62 8 50 34 26 2 24 28 0 28z" fill="#fffdf6"/></svg><svg class="cloud" viewBox="116 138 172 98" aria-hidden="true" stroke="#4b2fb0" stroke-width="6" stroke-linejoin="round"><path d="M150 230c-34 0-38-44-6-48 2-40 58-46 70-14 30-18 62 8 50 34 26 2 24 28 0 28z" fill="#fffdf6"/></svg>
 <header><h1>La rue des jeux</h1><button id="install" class="chip" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5M4 20h16"/></svg>Installer</button><div class="chip clock"></div></header>
 <main id="street"></main>
+<script src="manette.js"></script>
 <script src="pause.js"></script>
 <script>
 const $=id=>document.getElementById(id),street=$('street');
@@ -72,7 +73,7 @@ function build(games){
     a.innerHTML=`<svg viewBox="0 0 260 400" aria-hidden="true" stroke="#4b2fb0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M27 90V400H233V90z" fill="${g.mur||wall}"/>${(ROOFS[g.toit]||ROOFS[SHAPES[i%SHAPES.length]])(g.couleur||roof)}</svg>`;
     n.textContent=g.nom;if(g.nom.length>12)n.className='long';
     im.src=g.dossier+'/icon-512.png';im.alt='';im.draggable=false;a.append(im,n);
-    a.onclick=()=>a.classList.add('in');return a;
+    a.onclick=()=>{a.classList.add('in');try{sessionStorage.setItem('maison',g.dossier)}catch{}};return a;
   }));
 }
 addEventListener('pageshow',()=>document.querySelectorAll('.in').forEach(e=>e.classList.remove('in')));
@@ -89,6 +90,8 @@ let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('i
 $('install').onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;$('install').hidden=true};
 addEventListener('appinstalled',()=>$('install').hidden=true);
 // The street shows the time left but doesn't use it up; when it is over, the parents' password is asked here too.
+// Controller or TV remote: from house to house, starting with the last one visited.
+Manette.start({first:()=>{let d='';try{d=sessionStorage.getItem('maison')}catch{}return[`a[href="${d}/"]`,'.house']}});
 Pause.start({text:'Les jeux sont fermés.',playing:()=>false});
 </script>
 </body>

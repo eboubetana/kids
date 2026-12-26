@@ -66,7 +66,7 @@ window.Pause = (() => {
     addEventListener('pagehide', () => { if (!locked) save() }); addEventListener('pageshow', e => { if (e.persisted) sync() });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!locked) save() } else { tickAt = performance.now(); sync() } });
     addEventListener('storage', e => { if (e.key === TIME || e.key === WAIT) sync() });
-    for (const a of document.querySelectorAll('a.home')) a.addEventListener('click', e => { e.preventDefault(); if (document.referrer === a.href && history.length > 1) history.back(); else location.replace(a.href) });
+    for (const a of document.querySelectorAll('a.home')) a.addEventListener('click', e => { e.preventDefault(); if (document.referrer === a.href && history.length > 1) history.go(window.Manette?.guard ? -2 : -1); else location.replace(a.href) });
     tickAt = performance.now(); sync(); if (!locked) save();
     setInterval(() => {
       const now = performance.now(), dt = Math.min(2, (now - tickAt) / 1000); tickAt = now; if (locked) { show(); return } if (document.hidden || o.playing?.() === false) return;

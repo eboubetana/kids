@@ -108,31 +108,41 @@ function drawOven(t) {                                                          
 }
 
 /* ---------- playing ---------- */
-let P = fresh(), step = '', tool = '', on = false, last = 0, time = 0, ptr = null, held = null, bits = [], travel = 0, idle = 0, smoke = 0, trail = [], raf = 0, slide = 0, doneT = 0;
+let P = fresh(), step = '', tool = '', on = false, last = 0, time = 0, ptr = null, held = null, bits = [], travel = 0, idle = 0, sticky = false, pc = null, smoke = 0, trail = [], raf = 0, slide = 0, doneT = 0;
 const pos = e => ({ x: (e.clientX - X) / R, y: (e.clientY - Y) / R }), hitP = p => Math.hypot(p.x, p.y);
 const puff = (x, y, col, n = 6, v = 1) => { for (let i = 0; i < n; i++) bits.push({ x, y, vx: rnd(-1, 1) * v, vy: rnd(-1.2, .3) * v, r: rnd(.015, .05), col, t: rnd(.4, .9) }) };
 const changed = () => G.change();
 function place(k, x, y) { const q = Math.hypot(x, y); if (q > .92) return false; if (q > .76) { x *= .76 / q; y *= .76 / q } if (P.tops.length >= 44) return false; P.tops.push({ k, x, y, r: rnd(-.5, .5), pop: 1.5 }); G.sfx('pop'); changed(); return true }
+/* Controller or remote: an invisible finger (PAD) that the stick moves. See manette.js */
+const PAD = -9; let far = 0; const ev = type => ({ pointerId: PAD, clientX: X + pc.x * R, clientY: Y + pc.y * R, type });
+function padEnd() { if (ptr === PAD) { ptr = null; trail = [] } if (held?.pad) held = null; pc = null }
+function padMove(x, y, dt) {
+  if (!on) return; const fresh = !pc; if (fresh) { pc = { x: 0, y: 0 }; if (step !== 'garni' && !x && !y) { pc = null; return } } const v = ({ pate: 3.4, garni: 1.35 }[step] || 1.9) * dt, m = step === 'pate' ? 1.08 : step === 'garni' ? .95 : .9; pc.x += x * v; pc.y += y * v; const q = Math.hypot(pc.x, pc.y); if (q > m) { pc.x *= m / q; pc.y *= m / q }
+  if (step === 'garni') { idle = 0; held = tool ? { k: tool, x: pc.x, y: pc.y, sx: 9, sy: 9, go: 1, pad: 1 } : null } else if (step !== 'coupe' && (x || y)) { if (ptr === null) down(ev('pointerdown')); else if (ptr === PAD) move(ev('pointermove')) }
+}
+function padPlace() { if (!pc) pc = { x: 0, y: 0 }; if (!tool) return padRemove(); let { x, y } = pc; if (P.tops.some(t => Math.hypot(t.x - x, t.y - y) < .09)) { const a = rnd(TAU); x += Math.cos(a) * .15; y += Math.sin(a) * .15; if (P.half && x * pc.x < 0) x = -x } place(tool, x, y) }
+function padRemove() { if (!pc) return; const l = P.tops.map((t, i) => [Math.hypot(t.x - pc.x, t.y - pc.y), i]).sort((a, b) => a[0] - b[0])[0]; if (!l || l[0] > .24) return G.sfx('no'); const t = P.tops.splice(l[1], 1)[0]; puff(t.x, t.y, '#fff', 6); G.sfx('away'); changed() }
+function padCut() { const g = P.parts && guides(P.parts).find(g => !P.cuts.includes(g)); if (g !== undefined && P.parts) cut(g) }
 function down(e) {
-  if (!on || ptr !== null) return; const p = pos(e); ptr = e.pointerId; idle = 0; trail = [p]; cv.setPointerCapture?.(ptr); p.moved = 0;
+  if (sticky) { sticky = false; ptr = null; return } if (ptr === PAD && e.pointerId !== PAD) padEnd(); if (!on || ptr !== null) return; const p = pos(e); ptr = e.pointerId; idle = 0; trail = [p]; far = 0; try { cv.setPointerCapture?.(ptr) } catch { } p.moved = 0;
   if (step === 'garni') { for (let i = P.tops.length - 1; i >= 0; i--) { const t = P.tops[i]; if (Math.hypot(t.x - p.x, t.y - p.y) < .13) { held = { k: t.k, t, x: p.x, y: p.y, sx: p.x, sy: p.y, from: i }; return } } if (tool) held = { k: tool, x: p.x, y: p.y, sx: p.x, sy: p.y } }
   else move(e);
 }
 function move(e) {
-  if (!on || e.pointerId !== ptr) return; const p = pos(e), a = trail.at(-1), d = Math.hypot(p.x - a.x, p.y - a.y); idle = 0;
+  if (!on || e.pointerId !== ptr) return; const p = pos(e), a = trail.at(-1), d = Math.hypot(p.x - a.x, p.y - a.y); idle = 0; far += d;
   if (held) { held.x = p.x; held.y = p.y; if (Math.hypot(p.x - held.sx, p.y - held.sy) > .06) { held.go = 1; if (held.from !== undefined && P.tops[held.from] === held.t) { P.tops.splice(held.from, 1); held.from = undefined; held.old = 1; changed() } } return }
   trail.push(p); if (trail.length > 24) trail.shift();
   if (step === 'pate' && P.dough < 1 && hitP(p) < 1.25) { P.a = Math.atan2(p.y - a.y, p.x - a.x); P.st = Math.min(1, (P.st || 0) + d * 1.5); P.dough = Math.min(1, P.dough + d * .085); travel += d; if (travel > .5) { travel = 0; G.sfx('roll'); puff(p.x, p.y, '#fff8e8', 3, .5) } if (P.dough === 1) { G.sfx('ta'); puff(0, 0, '#fff8e8', 18, 1.4); changed() } }
   if ((step === 'sauce' || step === 'fromage') && tool && hitP(p) < 1.05) {
     const n = Math.max(1, Math.ceil(d / .07)); for (let i = 1; i <= n; i++) { const x = lerp(a.x, p.x, i / n), y = lerp(a.y, p.y, i / n); if (step === 'sauce') { if (P.sauced < 1) dab(P, x, y) } else if (P.cheesed < 1.01 && (d > .01 || e.type === 'pointerdown')) shred(P, x, y) }
     travel += d; if (travel > .32) { travel = 0; G.sfx(step === 'sauce' ? 'splat' : 'grate'); if (step === 'fromage') changed() }
-    if (step === 'sauce' && P.sauced < 1 && cover(P.seen) > .84) { fillSauce(P); G.sfx('ta'); puff(0, 0, SAUCE[P.sauce][1], 14, 1.2); changed() }
-    if (step === 'fromage' && P.cheesed > .55 && !P.rich) { P.rich = 1; G.sfx('ta'); changed() }
+    if (step === 'sauce' && P.sauced < 1 && cover(P.seen) > (ptr === PAD ? .7 : .84)) { fillSauce(P); G.sfx('ta'); puff(0, 0, SAUCE[P.sauce][1], 14, 1.2); changed() }
+    if (step === 'fromage' && P.cheesed > (ptr === PAD ? .45 : .55) && !P.rich) { P.rich = 1; G.sfx('ta'); changed() }
   }
   if (step === 'coupe' && P.parts && P.cuts.length < P.parts / 2) { const s = trail[0], l = Math.hypot(p.x - s.x, p.y - s.y); if (l > .95) { const off = Math.abs((p.x - s.x) * s.y - (p.y - s.y) * s.x) / l; if (off < .42) { cut(Math.atan2(p.y - s.y, p.x - s.x)); trail = [p] } } }
 }
 function up(e) {
-  if (e.pointerId !== ptr) return; ptr = null;
+  if (e.pointerId !== ptr) return; if (e.pointerType === 'mouse' && far < .05 && (step === 'pate' && P.dough < 1 || step === 'sauce' && tool && P.sauced < 1 || step === 'fromage' && tool && !P.rich)) { sticky = true; return } ptr = null;   // a TV cursor can click but not drag: after a click the tool follows it until the next one
   if (held) { const h = held; held = null; if (!h.go && h.from !== undefined) { if (tool) place(tool, h.sx + .05, h.sy + .05) } else if (!place(h.k, h.x, h.y)) { if (h.old) { G.sfx('away'); puff(h.x, h.y, '#fff', 5) } changed() } }
   if (step === 'coupe' && P.parts && trail.length && Math.hypot(trail[0].x - pos(e).x, trail[0].y - pos(e).y) < .1 && hitP(pos(e)) > .15 && hitP(pos(e)) < 1.1 && P.cuts.length < P.parts / 2) cut(Math.atan2(pos(e).y, pos(e).x));   // a tap on a dotted line also cuts
 }
@@ -173,6 +183,7 @@ function frame(t) {
     if (step === 'coupe' && p && P.cuts.length < P.parts / 2) { c.save(); c.translate(X + p.x * R, Y + p.y * R); c.rotate(time * 6); c.lineWidth = 5; E(c, 0, 0, R * .15, R * .15, '#dfe9f2', 0, INK); E(c, 0, 0, R * .04, R * .04, '#ff5fb8', 0, INK); c.restore() }
     if (step === 'sauce' && p && P.sauced < 1) { c.save(); c.translate(X + p.x * R, Y + p.y * R); c.rotate(.6); c.lineWidth = 5; c.strokeStyle = INK; c.fillStyle = '#c4ccd8'; c.beginPath(); c.roundRect(-R * .035, -R * .8, R * .07, R * .7, R * .03); c.fill(); c.stroke(); E(c, 0, 0, R * .15, R * .13, '#dfe6ee', 0, INK); E(c, 0, R * .01, R * .1, R * .08, SAUCE[P.sauce][0]); c.restore() }
     if (held && (held.go || !held.tray)) { const s = R * .34; c.save(); c.translate(X + held.x * R, Y + held.y * R - (held.tray ? R * .1 : 0)); c.drawImage(sprite(held.k), -s / 2, -s / 2, s, s); c.restore() }
+    if (pc && step === 'garni' && !held) hand(pc.x, pc.y);
   }
   for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; if (!b.up) b.vy += 2.6 * dt; b.t -= dt; c.globalAlpha = clamp(b.t * 1.6); E(c, X + b.x * R, Y + b.y * R, b.r * R * (b.up ? 1 + (1.2 - b.t) : 1), b.r * R * (b.up ? 1 + (1.2 - b.t) : 1), b.col) } c.globalAlpha = 1; bits = bits.filter(b => b.t > 0); G.tick?.(P, step);
 }
@@ -182,8 +193,8 @@ return {
   icon, sprite, picture, pizza, fresh, SAUCE,
   get P() { return P }, get step() { return step }, get tool() { return tool }, get geo() { return { X, Y, R } },
   begin(half) { P = fresh(); P.half = half }, show(v) { on = v; if (v) { layout(); run() } else { cancelAnimationFrame(raf); ptr = held = null } },
-  go(s) { step = s; tool = s === 'coupe' ? P.parts : ''; idle = 0; trail = []; held = null; ptr = null; doneT = 0; if (s === 'four') { slide = 0; P.bake = Math.min(P.bake, .1) } else slide = 0 },
-  resize() { if (on) layout() }, choose, pull, clearCheese, place,
+  go(s) { step = s; tool = s === 'coupe' ? P.parts : ''; idle = 0; trail = []; held = null; ptr = null; sticky = false; pc = null; doneT = 0; if (s === 'four') { slide = 0; P.bake = Math.min(P.bake, .1) } else slide = 0 },
+  resize() { if (on) layout() }, choose, pull, clearCheese, place, padMove, padPlace, padRemove, padCut, padEnd, hold(k) { tool = k }, get pc() { return pc },
   take() { if (P.bake < .58) return 'tot'; if (P.bake > 1.15) return 'brule'; doneT = 1; puff(0, 0, '#ffe9b0', 14, 1.2); return 'ok' }, blow() { P.bake = .72; bits = []; puff(0, 0, '#ffffff', 26, 2) },
   finishCook() { P.bake = .85 }
 };

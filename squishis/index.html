@@ -163,6 +163,7 @@ h2{font-size:clamp(36px,8vw,60px)}
 <style>
 .clock svg{width:22px;height:22px}#menu .clock{position:fixed;top:10px;left:118px}.home{position:fixed;top:10px;left:12px;color:inherit;text-decoration:none}@media(max-height:500px){#menu .clock{top:60px;left:12px;padding:0 8px}}
 </style>
+<script src="../manette.js"></script>
 <script src="../pause.js"></script>
 <script>
 {
@@ -824,6 +825,15 @@ function frame(t){requestAnimationFrame(frame);if(Pause.locked){last=t;return}if
   if(!$('look').hidden){time+=Math.min(.05,(t-last)/1000);last=t;drawPv();return}
   acc=Math.min(acc+(t-last)/1000,.07);last=t;while(acc>=1/120){if(mode!=='pause'&&mode!=='quiz'&&mode!=='wait'&&!(mode==='ride'))step(1/120);acc-=1/120}music();draw()}
 resize();menu();
+/* Xbox controller: stick or arrows to move, A jumps, X, B or a trigger throws slime, ☰ pauses. See manette.js */
+{const T={left:'l',right:'r',a:'j',up:'j',x:'t',b:'t',lt:'t',rt:'t',lb:'t',rb:'t'},on={},open=k=>!$(k).hidden;
+Manette.start({esc:true,play:()=>mode==='play'||mode==='ride'||mode==='wait',
+  help:'<span>'+'<b class="mb A">A</b> sauter</span><span><b class="mb X">X</b> lancer</span><span><b class="mb">☰</b> pause</span>',
+  press(n,v){if(n==='start'){if(v)pause();return}const k=T[n];if(!k)return;on[n]=v;press(k,Object.keys(T).some(q=>T[q]===k&&on[q])?1:0)},
+  screen:()=>mode+['quiz','look','fruits','panel'].map(open)+$('pt').textContent,
+  first:()=>open('fruits')?['#fok']:open('look')?['#opts [aria-pressed=true]','#lok']:open('panel')?['#p1']:open('quiz')?['#qa button']:['#play'],
+  back(){if(open('fruits'))$('fok').click();else if(open('look'))$('lok').click();else if(mode==='pause')$('p1').click();else return mode==='menu'?false:undefined},
+  menu(){if(mode==='pause')$('p1').click()},wake(){wake();if(touchy){touchy=false;ui()}}})}
 /* 1 hour of play, then the parents' password: see pause.js */
 Pause.start({text:'Les squishis font dodo.',playing:()=>mode!=='pause',warn:t=>toast(t,2.500),sound:k=>sfx[{key:'land',bad:'hurt',ok:'big'}[k]](),
   lock(){for(const k in keys)keys[k]=0;D?.aim(null)},unlock(){last=0;if(mode==='play')pause()}});

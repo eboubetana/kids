@@ -72,12 +72,12 @@ function order(d, i, who, slime) {
   o.rate = c.v; words(o); return o;
 }
 function words(o) {                                                                    // the same order as a sentence and as voice clips
-  const S1 = o.sauce, two = o.tops.length > 1, txt = t => t.x ? t.x[0] === '/' ? `la moitié de ${t.x[1]} ${ING[t.k][2]}` : t.x[0] === 'x' ? `le double de ${t.x[1]} ${ING[t.k][2]}` : `${t.x.join(' ')} ${ING[t.k][2]}` : t.n ? `${t.n} ${ING[t.k][2]}` : ING[t.k][0];
+  const S1 = o.sauce, two = o.tops.length > 1, txt = t => t.x ? t.x[0] === '/' ? `la moitié de ${t.x[1]} ${ING[t.k][2]}` : t.x[0] === 'x' ? `le double de ${t.x[1]} ${ING[t.k][2]}` : `${t.x.join('\u00a0')} ${ING[t.k][2]}` : t.n ? `${t.n} ${ING[t.k][2]}` : ING[t.k][0];
   const vo = (t, last) => t.x ? t.x[0] === '/' ? ['moitie', 'num' + t.x[1], 'x-' + t.k] : t.x[0] === 'x' ? ['double', 'num' + t.x[1], 'x-' + t.k] : ['num' + t.x[0], t.x[1] === '+' ? 'plus' : 'moins', 'num' + t.x[2], 'x-' + t.k] : [(last ? 'e' : '') + (t.n || (last ? '' : 'd')) + '-' + t.k];
   const base = S1 === 'slime' ? 'la pizza slime' : 'une pizza ' + SAUCES[S1][0]; let s = `Je voudrais ${base}`, v = [pick(['b1-', 'b2-']) + S1];
   if (o.half) { s += ` : une moitié avec ${ING[o.tops[0].k][0]}, et l’autre moitié avec ${ING[o.tops[1].k][0]}`; v = [pick(['b1-', 'b2-']) + S1, 'm1', 'd-' + o.tops[0].k, 'm2', 'd-' + o.tops[1].k] }
   else { s += ' avec ' + o.tops.map(txt).reduce((a, b, i, l) => a + (i === l.length - 1 ? ' et ' : ', ') + b); o.tops.forEach((t, i) => v.push(...vo(t, two && i === o.tops.length - 1))) }
-  if (o.no.length) { s += ', mais ' + ING[o.no[0]][1]; v.push('mp-' + o.no[0]) } s += '.'; if (!o.cheese) { s += ' Sans fromage, s’il vous plaît.'; v.push('sansf') } s += ` Coupez-la en ${o.parts} parts.`; v.push('c' + o.parts); o.text = s; o.voice = v;
+  if (o.no.length) { s += ', mais ' + ING[o.no[0]][1]; v.push('mp-' + o.no[0]) } s += '.'; if (!o.cheese) { s += ' Sans fromage, s’il vous plaît.'; v.push('sansf') } s += ` Coupez-la en ${o.parts}\u00a0parts.`; v.push('c' + o.parts); o.text = s; o.voice = v;
 }
 /* what is wrong first, or null */
 function check(P, o) {
@@ -100,8 +100,9 @@ function sample(o) {                                                            
   const l = o.tops.flatMap(t => Array(t.n || 4).fill(t.k)), mixd = []; for (let i = 0; i < l.length; i++) mixd.push(l[(i * 5 + (l.length % 5 ? 0 : i / l.length * 5 | 0)) % l.length]); (l.length % 5 ? mixd : shuffle(l)).forEach((k, i) => { const a = i * 2.4 + .6, r = .66 * Math.sqrt((i + .6) / l.length); P.tops.push({ k, x: Math.cos(a) * r, y: Math.sin(a) * r, r: i }) }); P.bake = .85; const k = C.picture(P, 260); k.className = 'mini'; return k;
 }
 function pics(o) { const d = el('div', 'pics'); o.mini ||= sample(o); const k = document.createElement('canvas'); k.width = k.height = 260; k.getContext('2d').drawImage(o.mini, 0, 0); k.className = 'mini'; k.setAttribute('role', 'img'); k.setAttribute('aria-label', o.text); const t = el('div', 'tops'); t.innerHTML = jar(SAUCES[o.sauce][1]) + (o.cheese ? cheese(o.cheese === 'slime') : '') + o.tops.map(t => `<span>${`<img src="${C.icon(t.k)}" alt="">`.repeat(t.n || 1)}</span>`).join('') + cutIcon(o.parts); d.append(k, t); return d }
+const heard = () => S.snd && bin && (!ac || ac.state === 'running' || !Manette.active);              // on a TV the sound can stay blocked until the remote is used: then the order is written
 function ear(o, label) { const b = el('button', 'ear', EAR + `<span>${label}</span>`); b.onclick = () => { say(o.voice, o.rate); b.classList.add('on') }; return b }
-function show(o, box, small) { if (o.kind === 'image') return box.append(pics(o)); if (o.kind === 'voix' && S.snd && bin) { box.append(ear(o, small ? 'Réécouter' : 'Écouter encore')); if (o.help) box.append(pics(o)); return } box.append(el('p', 'say', o.text)); if (S.snd && bin) box.append(ear(o, small ? 'Écouter' : 'Lis-moi la commande')) }
+function show(o, box, small) { if (o.kind === 'image') return box.append(pics(o)); if (o.kind === 'voix' && heard()) { box.append(ear(o, small ? 'Réécouter' : 'Écouter encore')); if (o.help) box.append(pics(o)); return } box.append(el('p', 'say', o.text)); if (S.snd && bin) box.append(ear(o, small ? 'Écouter' : 'Lis-moi la commande')) }
 
 /* ---------- screens ---------- */
 let run = 0, playing = false, o = null, guests = [], idx = 0, tries = 0, results = [], fixing = false, step = '', gauge = null, screen = '';
@@ -138,10 +139,12 @@ $('salle').addEventListener('pointerdown', () => { if (screen === 'diner' && $('
 
 /* ---------- kitchen ---------- */
 const STEPS = ['pate', 'sauce', 'fromage', 'garni', 'four', 'coupe'], TIPS = { pate: ['Étale la pâte avec le rouleau !', 't-pate'], sauce: ['Choisis la sauce, puis étale-la !', 't-sauce'], fromage: ['Choisis le fromage, puis fais-le tomber en pluie !', 't-fromage'], garni: ['Glisse les ingrédients sur la pizza !', 't-garni'], four: ['Sors la pizza quand elle est bien dorée !', 't-four'], coupe: ['Combien de parts ? Choisis, puis coupe !', 't-coupe'] };
+let onPizza = false; const readyNow = () => $('next').classList.contains('ready');
 const tip = t => $('tip').textContent = t, chefPose = p => { const u = chefFace(p); $('chefpic').hidden = !u; if (u) $('chefpic').src = u };
+const padTip = () => { const g = Manette.glyph, t = { pate: 'Bouge le joystick pour étaler la pâte !', sauce: `Choisis avec ${g('A')}, puis bouge le joystick !`, fromage: `Choisis avec ${g('A')}, puis bouge le joystick !`, garni: Manette.pad ? `${g('A')} poser<br>${g('X')} enlever<br>${g('B')} changer` : `Choisis, puis pose avec ${g('A')} !`, four: `${g('A')} quand elle est bien dorée !`, coupe: `Choisis avec ${g('A')}, puis coupe avec ${g('A')} !` }[step]; $('tip').innerHTML = Manette.pad ? t : t.replaceAll('le joystick', 'les flèches').replace('Bouge les', 'Utilise les').replace('bouge les', 'utilise les') };
 function cook(s) {
-  step = s; if (screen !== 'kitchen') { go('kitchen'); const t = $('ticket'); t.replaceChildren(); show(o, t, 1) } chefPose('table'); tip(TIPS[s][0]); tray(); C.go(s); C.show(true); refresh();
-  if (!fixing && (S.seen[s] || 0) < 2) { S.seen[s] = (S.seen[s] || 0) + 1; save(); say(TIPS[s][1]) } else if (s === 'garni' && !S.seen.moins && fixing) { S.seen.moins = 1; save(); say('t-moins'); tip('Pour enlever un ingrédient, glisse-le hors de la pizza !') }
+  onPizza = false; step = s; if (screen !== 'kitchen') { go('kitchen'); const t = $('ticket'); t.replaceChildren(); show(o, t, 1) } chefPose('table'); tip(TIPS[s][0]); tray(); C.go(s); C.show(true); refresh();
+  if (!fixing && (S.seen[s] || 0) < 2) { S.seen[s] = (S.seen[s] || 0) + 1; save(); say(TIPS[s][1]) } else if (s === 'garni' && !S.seen.moins && fixing) { S.seen.moins = 1; save(); if (!Manette.active) say('t-moins'); tip('Pour enlever un ingrédient, glisse-le hors de la pizza !') } if (Manette.active) padTip();
 }
 function tray() {
   const t = $('tray'); t.replaceChildren(); t.className = step === 'pate' ? 'none' : ''; gauge = null; const jarBtn = (k, art, name) => { const b = el('button', 'bin w', art + `<span>${name}</span>`); b.dataset.k = k; b.onclick = () => { sfx('tap'); C.choose(typeof k === 'number' ? k : k); refresh() }; t.append(b) };
@@ -156,6 +159,7 @@ function refresh() {                                                            
   for (const b of t.querySelectorAll('.bin')) { const k = b.dataset.k; b.classList.toggle('on', step === 'fromage' && k === 'non' ? !P.cheese && P.noCheese : String(C.tool) === k); const i = b.querySelector('i'); if (i) { i.hidden = !n[k]; i.textContent = n[k] || '' } }
   const ok = step === 'pate' ? P.dough === 1 : step === 'sauce' ? P.sauced === 1 : step === 'fromage' ? !P.cheese || P.cheesed > .3 : step === 'garni' ? P.tops.length > 0 : step === 'coupe' ? P.parts && P.cuts.length === P.parts / 2 : true, last = fixing || step === 'coupe', nx = $('next');
   nx.disabled = !ok; nx.textContent = step === 'four' ? 'Sors-la !' : last ? 'Servir !' : step === 'garni' ? 'Au four !' : 'Suivant'; nx.classList.toggle('ready', !!ok && (step === 'pate' || step === 'sauce' || step === 'coupe' || (step === 'fromage' && !!P.rich))); $('prev').hidden = fixing || !['sauce', 'fromage', 'garni'].includes(step) || step === 'sauce';
+  if (onPizza && step !== 'garni' && (nx.classList.contains('ready') || step === 'fromage' && P.rich)) { onPizza = false; C.padEnd() }
 }
 $('prev').onclick = () => { sfx('tap'); cook(STEPS[STEPS.indexOf(step) - 1]) };
 let busy = false; $('next').onclick = async () => {
@@ -219,6 +223,34 @@ for (const k of ['snd', 'mus']) $(k).onclick = () => { S[k] = S[k] ? 0 : 1; if (
 addEventListener('pointerdown', audio, { capture: true }); addEventListener('contextmenu', e => e.preventDefault()); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { D.resize(); C.resize() }, 80) });
 document.addEventListener('visibilitychange', () => { if (document.hidden) hush() });
 window.Jeu = { S, C, D, order, check, words, cast, save, menu, startDay, cook, serve, get o() { return o }, set o(v) { o = v }, get step() { return step }, get screen() { return screen } };
+
+/* Xbox controller or TV remote (see manette.js): the ring chooses a jar or an ingredient, then the stick moves it on the pizza */
+{
+  const vis = id => !$(id).hidden, click = q => { const e = document.querySelector(q); if (e && !e.disabled) { e.click(); return true } return false }, free = () => screen === 'kitchen' && !vis('over') && !$('slime').className;
+  const leave = to => { onPizza = false; C.padEnd(); if (to) setTimeout(() => Manette.focus(to), 0) };
+  const play = () => free() && (onPizza || step === 'pate' && C.P.dough < 1);
+  Manette.start({
+    keys: true, play, hold: () => !vis('over') && ($('slime').className === 'a' || screen === 'kitchen' && !!$('slime').className || screen === 'diner' && !vis('bubble')), help: `<span>${'<b class="mb Y">Y</b>'} écouter la commande</span>`,
+    screen: () => [screen, vis('over') && $('over').querySelector('h2')?.textContent, step, screen === 'kitchen' && readyNow(), vis('bubble'), $('bubble').querySelector('.b')?.textContent],
+    first: () => vis('over') ? ['#purse .money', '.it', '.dot.on', '#over .row .go', '#over .go'] : screen === 'kitchen' ? readyNow() || step === 'four' ? ['#next'] : ['.bin.on', '.bin', '#next'] : screen === 'diner' ? ['#bubble .go'] : ['#play'],
+    act(e) {
+      if (!e.matches('#tray .bin')) return false; const k = e.dataset.k; if (step === 'garni') { sfx('tap'); C.hold(k); onPizza = true; C.padMove(0, 0, 0); refresh(); return true }
+      e.click(); if (k === 'non') { leave('#next'); return true } const P = C.P; onPizza = step === 'coupe' ? P.cuts.length < P.parts / 2 : step === 'sauce' ? P.sauced < 1 : !P.rich; return true;
+    },
+    nav(d, e) { if (!free() || step !== 'garni' || d !== 'up' || !e.matches('.bin')) return false; const t = e.getBoundingClientRect().top; if ([...$('tray').children].some(b => b.getBoundingClientRect().bottom <= t + 2)) return false; onPizza = true; C.padMove(0, 0, 0); return true },
+    stick(x, y, dt) { C.padMove(x, y, dt) },
+    press(n, down) {
+      if (!down) return; if (!play()) return; const c = C.pc, bin = '.bin.on';
+      if (n === 'a') { if (step === 'garni') C.padPlace(); else if (step === 'coupe') C.padCut() } else if (n === 'x' && step === 'garni') C.padRemove(); else if (n === 'y') click('#ticket .ear'); else if (n === 'start') { leave(); setTimeout(() => Manette.focus('#back'), 0) }
+      else if (step === 'pate') return; else if (n === 'b') leave($('tray').querySelector(bin) || '.bin'); else if (step === 'garni' && c) { if (n === 'down' && c.y > .8) leave($('tray').querySelector(bin) || '.bin'); else if (n === 'right' && c.x > .86) leave('#next'); else if (n === 'left' && c.x < -.86 && $('ticket').querySelector('.ear')) leave('#ticket .ear') }
+    },
+    other(n) { if (n === 'y') click(screen === 'kitchen' ? '#ticket .ear' : '#bubble .ear') },
+    back() { if (vis('over')) { click('#over .x') || click('#re'); return } if (screen === 'kitchen') { if (vis('prev')) click('#prev'); return } return screen === 'menu' ? false : undefined },
+    menu() { Manette.focus(screen === 'menu' ? 'a.home' : '#back') },
+    wake() { audio(); if (screen === 'kitchen') padTip() }
+  });
+  addEventListener('keydown', () => { if (screen === 'diner' && $('bubble').hidden) D.hurry(true) }); setInterval(() => { if (Manette.pad && screen === 'diner' && $('bubble').hidden && Manette.read().a) D.hurry(true) }, 120);
+}
 
 decorate(); dress(); menu();
 Pause.start({ text: 'La pizzeria est fermée.', playing: () => playing, warn: toast, sound: sfx, lock: () => { hush(); D.show(false); C.show(false) }, unlock: () => { if (screen === 'kitchen') C.show(true); else D.show(true) } });

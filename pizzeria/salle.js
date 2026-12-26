@@ -171,9 +171,9 @@ function animate(a, dt) {
 }
 const plate = tex => { const g = new T.Group(); add(g, CYL, '#fdfdff', 0, -.02, 0, .78, .04, .78); const m = new T.Mesh(DISC, new T.MeshBasicMaterial({ map: tex, transparent: true })); m.rotation.x = -Math.PI / 2; m.position.y = .02; m.scale.setScalar(.8); g.add(m); g.tex = m; return g };
 const WIDE = { p: V(0, 3.7, 12.4), l: V(0, 1.75, -1) }, NEAR = { p: V(.42, 2.75, 7.7), l: V(.42, 1.42, .6) };
-let halt = 0, turn = 0;
+let halt = 0, turn = 0, slow = .016, late = 0, quality = 1;
 function frame(t) {
-  if (!on) return; raf = requestAnimationFrame(frame); const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; time += dt; tick(dt); R.render(scene, cam);
+  if (!on) return; raf = requestAnimationFrame(frame); const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; time += dt; tick(dt); R.render(scene, cam); if (dt > 0) { slow += (dt - slow) * .05; if (slow > .038 && quality > .55 && ++late > 30) { quality *= .8; late = 0; slow = .02; resize(); R.render(scene, cam) } }
 }
 function tick(dt) {
   for (const a of actors) animate(a, dt); const tall = cam.aspect < 1, v = mode === 'menu' ? WIDE : mode === 'chef' ? { p: V(chef.g.position.x + (tall ? 0 : 1.15), 1.75 + (tall ? -.6 : 0), chef.g.position.z + (tall ? 7 : 4.9)), l: V(chef.g.position.x + (tall ? 0 : 1.15), 1.15 + (tall ? -.6 : 0), chef.g.position.z) } : NEAR, k = 1 - Math.pow(halt ? 0 : .03, dt || .016); halt = 0;
@@ -183,7 +183,7 @@ function tick(dt) {
   for (const c of coins) { c.t += dt; c.m.rotation.y += dt * 9; c.m.position.y = c.y + 1.7 * c.t * (1.7 - c.t); c.m.position.x = c.x + c.vx * c.t; c.m.visible = c.t < 1.5 } coins = coins.filter(c => c.t < 1.5 || (scene.remove(c.m), false));
 }
 let coins = []; function rain(n) { for (let i = 0; i < n; i++) { const m = add(scene, CYL, '#ffd12e', (Math.random() - .5) * 1.2, 1.3, 2.1, .1, .03, .1, Math.PI / 2); coins.push({ m, t: -i * .07, x: m.position.x, y: 1.25, vx: (Math.random() - .5) * 1.8 }) } }
-function resize() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 46 : w / h < 1.3 ? 42 : 36; cam.updateProjectionMatrix() }
+function resize() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) * quality); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 46 : w / h < 1.3 ? 42 : 36; cam.updateProjectionMatrix() }
 
 /* ---------- pictures: album stickers and the chef behind the kitchen counter ---------- */
 const shots = {};
