@@ -16,7 +16,7 @@
 @font-face{font-family:"Gochi Hand";src:url(squishis/gochi-hand.woff2) format("woff2");font-display:swap}
 /* A street drawn in violet marker: every game is a house, and a new game is one more house. The list is in jeux.json. */
 :root{color-scheme:only light;--ink:#4b2fb0;--paper:#fffdf6;--sun:#ffd23f;--road:clamp(46px,12dvh,110px);
-  --h:min(100dvh - var(--road) - 96px,max(60vw,330px),620px)}
+  --h:min(100dvh - var(--road) - 96px,max(42vw,330px),620px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--sun);color:var(--ink);font:24px/1.1 "Gochi Hand","Comic Sans MS",cursive;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -61,6 +61,7 @@ const ROOFS={
   pointu:c=>`<path d="M8 128L130 12 252 128z" fill="${c}"/><circle cx="130" cy="82" r="17" fill="#fffdf6"/>`,
   rond:c=>`<path d="M8 128C8-28 252-28 252 128z" fill="${c}"/><circle cx="130" cy="66" r="17" fill="#fffdf6"/>`,
   auvent:c=>{const s=i=>`<path d="M${40+i*36} 34h36L${12+(i+1)*47.2} 104a23.600 20 0 0 1-47.200 0z" fill="${i%2?'#fffdf6':c}"/>`;return [0,1,2,3,4].map(s).join('')},
+  pizza:c=>`<path d="M130 10L252 107H8z" fill="#ffd257"/><path d="M130 10l24 23c-2 18-14 16-16 4-2 22-20 22-20 2-3 9-12 10-12-6z" fill="${c}"/><circle cx="96" cy="84" r="13" fill="#e8322b"/><circle cx="150" cy="66" r="12" fill="${c}"/><circle cx="176" cy="90" r="11" fill="#e8322b"/><path d="M14 104H246q14 0 14 14t-14 14H14q-14 0-14-14t14-14z" fill="#e6a552"/><path d="M22 113H120" stroke="#ffe2ab" stroke-width="6"/>`,
   slime:c=>`<path d="M8 104C4 34 60 14 130 14s126 20 122 90c0 22-26 22-28 0-2-14-20-14-22 2 0 34-34 34-36 4-2-16-22-16-24 0-2 22-32 22-34-2-2-14-20-14-22 4-2 30-32 28-34-2-2-14-16-14-18-2-2 14-26 14-26-4z" fill="${c}"/><path d="M52 58q18-20 46-23" stroke="#fff" stroke-width="9" fill="none"/>`
 };
 const SHAPES=Object.keys(ROOFS),PAINT=[['#ff8a3d','#c7f08a'],['#4b8df8','#ffc2df'],['#a86bf0','#ffe48a'],['#17b890','#ffb38a']];   // used when a game doesn't choose

@@ -319,7 +319,7 @@ const LOOKS={
   ball:['Couleur du slime lancé',PAL],
   slime:['Couleur du sol en slime',['',...PAL.slice(0,10)]]
 };
-const LOOK={car:'#ff4d6d',style:'carre',hair:'#7a52e0',skin:'#e8ab7d',outfit:'robe',top:'#fffdf6',bottom:'#ffd23f',shoes:'#ff5fb0',acc:'rien',acol:'#ff4d6d',ball:'#ff5fb0',slime:''};
+const LOOK={car:'#ff4d6d',style:'carre',hair:'#7a52e0',skin:'#ffe0c7',outfit:'robe',top:'#fffdf6',bottom:'#ffd23f',shoes:'#ff5fb0',acc:'rien',acol:'#ff4d6d',ball:'#ff5fb0',slime:''};
 try{const o=JSON.parse(store.get('squishis-look')||'{}');for(const k in LOOK){const v=LOOKS[k][1];if(k in o&&(Array.isArray(v)?v.includes(o[k]):o[k]in v))LOOK[k]=o[k]}}catch{}
 
 /* ---------- state ---------- */
