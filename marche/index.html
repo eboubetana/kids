@@ -34,7 +34,7 @@ nav div{display:flex;background:var(--chip);border-radius:22px}
 nav button{min-width:44px;height:44px;border-radius:22px;display:grid;place-items:center}
 nav [aria-pressed=true]{background:light-dark(#17324d,#fff);color:light-dark(#fff,#17324d)}
 header .clock{display:flex;align-items:center;gap:6px;height:44px;padding:0 14px;margin-left:auto;background:var(--chip);border-radius:22px;white-space:nowrap}
-#snd{background:var(--chip)}#snd[aria-pressed=true]{background:var(--chip);color:inherit}
+.home{display:grid;place-items:center;width:44px;height:44px;border-radius:22px;background:var(--chip);color:inherit}#snd{background:var(--chip)}#snd[aria-pressed=true]{background:var(--chip);color:inherit}
 #snd[aria-pressed=false] .w{display:none}#snd[aria-pressed=true] .x{display:none}
 </style>
 <svg class="back" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -45,6 +45,7 @@ header .clock{display:flex;align-items:center;gap:6px;height:44px;padding:0 14px
 <path d="M0 740H1000M0 805H1000M0 885H1000M120 690l-40 50M330 690l-20 50M540 690v50M760 690l20 50M930 690l40 50M200 740l-40 65M430 740l-14 65M650 740l16 65M870 740l40 65M90 805l-60 80M330 805l-30 80M560 805v80M800 805l36 80M200 885l-70 115M450 885l-20 115M700 885l30 115M930 885l70 115" style="stroke:var(--line)" stroke-width="4" fill="none"/>
 </svg>
 <header>
+<a class="home" href="../" aria-label="Retour à la rue des jeux"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.500L12 4l9 7.500"/><path d="M5.500 10v10h13V10"/><path d="M10 20v-5.500h4V20"/></svg></a>
 <h1 id="ttl">Au marché</h1>
 <div class="clock"></div>
 <nav>

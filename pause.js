@@ -7,10 +7,11 @@
      text     sentence shown on the lock screen          playing()  false while the game is paused
      warn(t)  shows "Encore 5 minutes !"                 sound(k)   'key' | 'bad' | 'ok'
      lock() / unlock()  the game stops / may go on
-   Every element with class "clock" shows the minutes left; it gets class "soon" for the last five. */
+   Every element with class "clock" shows the minutes left; it gets class "soon" for the last five.
+   A link with class "home" (href="../") goes back to the street of games without piling up pages behind the tablet's back button. */
 window.Pause = (() => {
   const PLAY = 30 * 60, KEY = 'r0lfmjul3gkl', TIME = 'jeux-temps', WAIT = 'jeux-attente';
-  const dir = location.pathname.replace(/[^/]+\/[^/]*$/, '') || '/';            // the folder that holds all the games
+  const src = document.currentScript?.src, dir = src ? new URL('.', src).pathname : location.pathname.replace(/[^/]+\/[^/]*$/, '') || '/';            // the folder that holds all the games
   const cookie = k => { try { const m = document.cookie.split('; ').find(c => c.startsWith(k + '=')); return m ? m.slice(k.length + 1) : null } catch { return null } };
   const local = k => { try { return localStorage.getItem(k) } catch { return null } };
   const read = k => [cookie(k), local(k)].filter(v => v !== null && v !== '' && !isNaN(v)).map(Number);
@@ -65,6 +66,7 @@ window.Pause = (() => {
     addEventListener('pagehide', () => { if (!locked) save() }); addEventListener('pageshow', e => { if (e.persisted) sync() });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!locked) save() } else { tickAt = performance.now(); sync() } });
     addEventListener('storage', e => { if (e.key === TIME || e.key === WAIT) sync() });
+    for (const a of document.querySelectorAll('a.home')) a.addEventListener('click', e => { e.preventDefault(); if (document.referrer === a.href && history.length > 1) history.back(); else location.replace(a.href) });
     tickAt = performance.now(); sync(); if (!locked) save();
     setInterval(() => {
       const now = performance.now(), dt = Math.min(2, (now - tickAt) / 1000); tickAt = now; if (locked) { show(); return } if (document.hidden || o.playing?.() === false) return;

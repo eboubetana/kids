@@ -113,7 +113,7 @@ h2{font-size:clamp(36px,8vw,60px)}
 #snd.off .w{display:none}#snd:not(.off) .x{display:none}
 </style>
 <div class="screen" id="menu">
-  <div class="chip clock"></div>
+  <a class="chip home" href="../" aria-label="Retour à la rue des jeux"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.500L12 4l9 7.500"/><path d="M5.500 10v10h13V10"/><path d="M10 20v-5.500h4V20"/></svg>Jeux</a><div class="chip clock"></div>
   <h1>Le monde des squishis monstres</h1>
   <div class="modes">
     <button class="go" id="play"><svg viewBox="0 0 48 40"><path d="M8 28C10 4 32 2 36 20" fill="none" stroke="#4b2fb0" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 9"/><path d="M28 16l8 7 6-9" fill="none" stroke="#4b2fb0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 34q6-6 11 0t11 0 11 0 11 0" fill="none" stroke="#ff5fb0" stroke-width="7" stroke-linecap="round"/></svg>Sauter</button>
@@ -161,7 +161,7 @@ h2{font-size:clamp(36px,8vw,60px)}
 <button class="round" id="snd" aria-label="Son"><svg viewBox="0 0 24 24" fill="none" stroke="#4b2fb0" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 5V4L7 9z" fill="#ffd23f"/><path class="w" d="M16 8q3 4 0 8M19 5q5 7 0 14"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button>
 
 <style>
-.clock svg{width:22px;height:22px}#menu .clock{position:fixed;top:10px;left:12px}
+.clock svg{width:22px;height:22px}#menu .clock{position:fixed;top:10px;left:118px}.home{position:fixed;top:10px;left:12px;color:inherit;text-decoration:none}@media(max-height:500px){#menu .clock{top:60px;left:12px;padding:0 8px}}
 </style>
 <script src="../pause.js"></script>
 <script>
@@ -831,6 +831,7 @@ setTimeout(()=>load3().catch(()=>{}),600);
 const boot=d=>{if(d&&d.lv>0){got=d.got||0;const g=got;start(d.lv,d.cp||0);got=g;hud()}requestAnimationFrame(frame)};
 boot();
 window.squishis={get s(){return{P,B,en,L,lv,mode,hearts,got,thorns,plats,cam,blocks,shots,items,geys,VW,VH,GY,balls,tuns,Q}},pow,eat,LOOK,setLook,openLook,get D(){return D},get mlev(){return mlev},set mlev(v){mlev=v},newQ,hint,ride,keys,press,start,step,draw,pitAt,gy};   // handy for testing from the console
+if(matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches)screen.orientation?.lock?.('landscape').catch(()=>{});   // opened from the street of games
 if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&mode==='menu')location.reload()});navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>

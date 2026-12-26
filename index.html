@@ -1,9 +1,94 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light only">
-<title>Jeux</title>
-<style>:root{color-scheme:light only}*{box-sizing:border-box}
-@font-face{font-family:"Gochi Hand";src:url(squishis/gochi-hand.woff2) format("woff2")}
-body{margin:0;min-height:100vh;display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:center;align-content:center;padding:24px;background:#7fd0f7;font:28px/1.1 "Gochi Hand","Comic Sans MS",cursive;text-align:center}
-a{width:min(260px,40vw);color:#4b2fb0;text-decoration:none}img{display:block;width:100%;height:auto;border:6px solid #4b2fb0;border-radius:24%;margin-bottom:12px;box-shadow:0 8px 0 #4b2fb0}
-a:focus-visible{outline:5px solid #fff;outline-offset:8px;border-radius:24px}</style></head>
-<body><a href="squishis/"><img src="squishis/icon-512.png" alt="">Les squishis monstres</a><a href="marche/"><img src="marche/icon-512.png" alt="">Au marché</a></body></html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La rue des jeux</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="only light">
+<meta name="darkreader-lock">
+<meta name="theme-color" content="#ffd23f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="squishis/gochi-hand.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Gochi Hand";src:url(squishis/gochi-hand.woff2) format("woff2");font-display:swap}
+/* A street drawn in violet marker: every game is a house, and a new game is one more house. The list is in jeux.json. */
+:root{color-scheme:only light;--ink:#4b2fb0;--paper:#fffdf6;--sun:#ffd23f;--road:clamp(46px,12dvh,110px);
+  --h:min(100dvh - var(--road) - 96px,max(60vw,330px),620px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--sun);color:var(--ink);font:24px/1.1 "Gochi Hand","Comic Sans MS",cursive;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 20px 0}
+h1{margin:0 auto 0 0;font-size:clamp(34px,6.500vmin,60px);line-height:1;font-weight:400;word-spacing:.12em}
+.chip{display:flex;align-items:center;gap:6px;height:48px;padding:0 16px;background:var(--paper);border:3px solid var(--ink);border-radius:24px;white-space:nowrap}
+#install{background:var(--ink);color:#fff}
+.sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.cloud{position:fixed;z-index:-1;width:clamp(96px,15vmin,170px);left:7%;top:19%}.cloud+.cloud{left:auto;right:9%;top:14%;scale:-1 1}
+#street{display:flex;align-items:flex-end;justify-content:safe center;gap:clamp(18px,5vw,72px);overflow:auto hidden;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 max(24px,4vw) var(--road);
+  background:linear-gradient(var(--ink) 5px,#fff0 0) bottom/100% var(--road) no-repeat local,
+    repeating-linear-gradient(90deg,#fff 0 46px,#fff0 0 92px) 0 calc(100% - var(--road)*.36)/100% 7px no-repeat local,
+    linear-gradient(#c9bdf5 26%,var(--ink) 0 calc(26% + 5px),#7a5fd6 0) bottom/100% var(--road) no-repeat local}
+#street::-webkit-scrollbar{display:none}
+.house{position:relative;flex:none;height:var(--h);aspect-ratio:260/400;container-type:size;scroll-snap-align:center;color:inherit;text-decoration:none;transform-origin:50% 100%;transition:transform .14s;touch-action:manipulation}
+.house:active,.house.in{transform:scale(1.04,.95)}
+.house:focus-visible{outline:5px solid var(--paper);outline-offset:4px;border-radius:24px}
+.house>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.house b{position:absolute;left:7%;right:7%;top:32%;height:17%;display:grid;place-items:center;padding:0 3cqw;background:var(--paper);border:max(3px,2.300cqw) solid var(--ink);border-radius:5cqw;font-weight:400;font-size:12cqw;line-height:.95;text-align:center;text-wrap:balance}
+.house b.long{font-size:10.500cqw}
+.house img{position:absolute;left:19%;width:62%;bottom:0;height:47.500%;object-fit:cover;border:max(3px,2.300cqw) solid var(--ink);border-bottom:0;border-radius:31cqw 31cqw 0 0;background:var(--paper)}
+#none{align-self:center;max-width:22em;text-align:center;font-size:30px}
+@media(max-height:520px){.cloud{display:none}:root{--h:calc(100dvh - var(--road) - 66px)}header{padding-top:8px}}
+@media(prefers-reduced-motion:reduce){.house{transition:none}}
+</style>
+</head>
+<body>
+<svg class="sky" viewBox="0 0 1200 750" preserveAspectRatio="xMidYMax slice" aria-hidden="true" stroke="#4b2fb0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+<path d="M-20 560Q160 430 380 540T780 500T1220 530V770H-20z" fill="#3cc48a"/>
+<path d="M-20 640Q220 560 520 630T1220 600V770H-20z" fill="#6fe0a4"/>
+<g fill="#22a06b"><path d="M74 560v70"/><path d="M74 580c-52 0-50-54-24-66-2-44 56-44 54 0 26 14 22 66-30 66z"/><path d="M1120 530v72"/><path d="M1120 556c-48 0-46-50-22-62-2-40 50-40 48 0 24 14 20 62-26 62z"/></g>
+</svg>
+<svg class="cloud" viewBox="116 138 172 98" aria-hidden="true" stroke="#4b2fb0" stroke-width="6" stroke-linejoin="round"><path d="M150 230c-34 0-38-44-6-48 2-40 58-46 70-14 30-18 62 8 50 34 26 2 24 28 0 28z" fill="#fffdf6"/></svg><svg class="cloud" viewBox="116 138 172 98" aria-hidden="true" stroke="#4b2fb0" stroke-width="6" stroke-linejoin="round"><path d="M150 230c-34 0-38-44-6-48 2-40 58-46 70-14 30-18 62 8 50 34 26 2 24 28 0 28z" fill="#fffdf6"/></svg>
+<header><h1>La rue des jeux</h1><button id="install" class="chip" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5M4 20h16"/></svg>Installer</button><div class="chip clock"></div></header>
+<main id="street"></main>
+<script src="pause.js"></script>
+<script>
+const $=id=>document.getElementById(id),street=$('street');
+const ROOFS={
+  pointu:c=>`<path d="M8 128L130 12 252 128z" fill="${c}"/><circle cx="130" cy="82" r="17" fill="#fffdf6"/>`,
+  rond:c=>`<path d="M8 128C8-28 252-28 252 128z" fill="${c}"/><circle cx="130" cy="66" r="17" fill="#fffdf6"/>`,
+  auvent:c=>{const s=i=>`<path d="M${40+i*36} 34h36L${12+(i+1)*47.2} 104a23.600 20 0 0 1-47.200 0z" fill="${i%2?'#fffdf6':c}"/>`;return [0,1,2,3,4].map(s).join('')},
+  slime:c=>`<path d="M8 104C4 34 60 14 130 14s126 20 122 90c0 22-26 22-28 0-2-14-20-14-22 2 0 34-34 34-36 4-2-16-22-16-24 0-2 22-32 22-34-2-2-14-20-14-22 4-2 30-32 28-34-2-2-14-16-14-18-2-2 14-26 14-26-4z" fill="${c}"/><path d="M52 58q18-20 46-23" stroke="#fff" stroke-width="9" fill="none"/>`
+};
+const SHAPES=Object.keys(ROOFS),PAINT=[['#ff8a3d','#c7f08a'],['#4b8df8','#ffc2df'],['#a86bf0','#ffe48a'],['#17b890','#ffb38a']];   // used when a game doesn't choose
+function build(games){
+  street.replaceChildren(...games.map((g,i)=>{
+    const [roof,wall]=PAINT[i%PAINT.length],a=document.createElement('a'),n=document.createElement('b'),im=new Image;
+    a.className='house';a.href=g.dossier+'/';a.draggable=false;
+    a.innerHTML=`<svg viewBox="0 0 260 400" aria-hidden="true" stroke="#4b2fb0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M27 90V400H233V90z" fill="${g.mur||wall}"/>${(ROOFS[g.toit]||ROOFS[SHAPES[i%SHAPES.length]])(g.couleur||roof)}</svg>`;
+    n.textContent=g.nom;if(g.nom.length>12)n.className='long';
+    im.src=g.dossier+'/icon-512.png';im.alt='';im.draggable=false;a.append(im,n);
+    a.onclick=()=>a.classList.add('in');return a;
+  }));
+}
+addEventListener('pageshow',()=>document.querySelectorAll('.in').forEach(e=>e.classList.remove('in')));
+addEventListener('contextmenu',e=>e.preventDefault());
+street.addEventListener('wheel',e=>{if(!e.deltaX)street.scrollLeft+=e.deltaY},{passive:true});
+// Every game keeps its own sw.js; starting them from here downloads all the games for offline play and keeps them up to date.
+const sw='serviceWorker' in navigator?navigator.serviceWorker:null;let games=[];
+const refresh=()=>{if(sw&&navigator.onLine)for(const d of ['',...games.map(g=>g.dossier+'/')])sw.register(d+'sw.js',{scope:'./'+d}).then(r=>r.update()).catch(()=>{})};
+fetch('jeux.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(l=>{games=l;build(l)}).catch(()=>{const p=document.createElement('p');p.id='none';p.textContent="Il n'y a pas d'internet. Connecte la tablette, puis ouvre les jeux encore une fois.";street.replaceChildren(p)}).finally(refresh);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+if(sw){const had=sw.controller;sw.addEventListener('controllerchange',()=>{if(had)location.reload()})}
+// Install button: Chrome says when the page can be installed; hidden once it runs as an app.
+let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false});
+$('install').onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;$('install').hidden=true};
+addEventListener('appinstalled',()=>$('install').hidden=true);
+// The street shows the time left but doesn't use it up; when it is over, the parents' password is asked here too.
+Pause.start({text:'Les jeux sont fermés.',playing:()=>false});
+</script>
+</body>
+</html>
