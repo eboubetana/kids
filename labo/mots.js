@@ -258,9 +258,29 @@ ils [voi.e.n.t]|Ils voient la mer.|Avec ils, la fin est -ent : les trois lettres
 montagn.e|La montagne est haute.|mon, ta, puis gn et un e qui dort.|montagne
 `] }
 ];
-/* -> LISTES[i].niveaux[j] = [mots], NIVEAUX = all the levels in order, MOTS = every word by id */
+/* Sentences to write, three for each list. A letter after a dot is silent. The words with _ are the ones to write the first time; later the child writes the whole sentence. */
+window.PHRASES = {
+1: ["C'e.s.t à _toi.", "Il _se lav.e.", "Tu _me voi.s."],
+2: ["Je jou.e _avec toi.", "Il _y _a un cha.t _ici.", "_Notr.e cha.t e.s.t _là."],
+3: ["La _fé.e a un.e _idé.e.", "_L'élèv.e e.s.t _derrièr.e moi.", "Ma _gran.d-mèr.e aim.e _l'été."],
+4: ["Le _monstr.e e.s.t _malad.e.", "_Madam.e a un.e _moto.", "Je vai.s _mettr.e ma _mitain.e."],
+5: ["Le _.hibou e.s.t _sou.s la tabl.e.", "J'ai un _nouveau cha.t.", "La _soup.e e.s.t _toujour.s bonn.e."],
+6: ["Le _lion a un _bâton.", "Mon _oncl.e a un _avion.", "Ell.e _chant.e un.e _chanson."],
+7: ["Nou.s _aimon.s _encor.e jouer.", "Tu _aim.e.s la neig.e.", "Il.s _aim.e.n.t le.s cha.t.s."],
+8: ["Il.s _son.t _che.z toi.", "Le _chio.t _e.s.t peti.t.", "Nou.s _somm.e.s ici."],
+9: ["Papa aim.e le _siro.p.", "Je veu.x _sortir _souven.t.", "Il jou.e dan.s le _sabl.e."],
+10: ["Le _lutin aim.e le _sapin.", "Le _sing.e fai.t un _câlin.", "Le _princ.e a _quinz.e an.s."],
+11: ["J'ai un _cadeau de _Noël.", "Le _renn.e e.s.t _sag.e.", "Son _joue.t e.s.t _orang.e."],
+12: ["Nou.s _avon.s un _bateau.", "Il.s _on.t un.e _ball.e.", "Tu _a.s un.e _banan.e."],
+13: ["Le _pirat.e cour.t _vit.e.", "Ell.e a _quarant.e _carott.e.s.", "_Tout.e.s le.s tour.s son.t _.haut.e.s."],
+14: ["La _vach.e e.s.t à la _ferm.e.", "Le _fantôm.e vien.t _ver.s moi.", "_Votr.e _fi.ls e.s.t for.t."],
+15: ["Le _canar.d e.s.t dan.s la _cour.", "_Commen.t va le _crab.e?", "J'ai la _clé de la _caban.e."],
+16: ["Ma _tant.e aim.e la _dans.e.", "Le _tigr.e e.s.t _trè.s gran.d.", "J'ai _tro.p de _tomat.e.s."],
+17: ["Le cha.t _e.s.t _à la maison.", "Il _a faim _et soif.", "De.s _enfan.t.s _voi.e.n.t la _montagn.e."]
+};
+/* -> LISTES[i].niveaux[j] = [mots], NIVEAUX = all the levels in order, MOTS = every word by id, LISTES[i].phrases = a level made of sentences, PHR = every sentence by id */
 (() => {
-  window.NIVEAUX = []; window.MOTS = {}; let num = 0;
+  window.NIVEAUX = []; window.MOTS = {}; window.PHR = {}; let num = 0;
   for (const L of LISTES) {
     L.niveaux = L.niveaux.map((txt, j) => {
       const N = { id: L.n + '-' + (j + 1), num: ++num, L, mots: txt.trim().split('\n').map((l, k) => {
@@ -269,6 +289,10 @@ montagn.e|La montagne est haute.|mon, ta, puis gn et un e qui dort.|montagne
         const M = { id: N0(L.n, j, k), L, parts, mot: parts.map(p => p.w || p.t).join(''), phrase: phrase || '', astuce, dessin: dessin || '', voix: voix || '' }; MOTS[M.id] = M; return M
       }) }; NIVEAUX.push(N); return N
     });
+    L.phrases = { id: L.n + '-p', phr: true, L, mots: PHRASES[L.n].map((txt, k) => {
+      const end = txt.slice(-1), key = [], full = []; let mot = ''; for (const t of txt.slice(0, -1).split(' ')) { let w = '', s = [], k2 = t[0] === '_'; for (const c of t.slice(k2 ? 1 : 0)) if (c === '.') s.push(w.length); else w += c; mot += (mot ? ' ' : '') + w; full.push({ w, s }); key.push(k2 ? { w, s } : { t: w }) }
+      const P = { id: L.n + '.p.' + (k + 1), L, phr: true, mot: mot + (end === '?' ? ' ?' : end), key: key.concat({ t: end }), full: full.concat({ t: end }), phrase: '', astuce: 'Une phrase commence par une majuscule et finit par un point.', dessin: '', voix: '' }; P.parts = P.key; PHR[P.id] = P; return P
+    }) };
   }
   function N0(a, b, c) { return a + '.' + (b + 1) + '.' + (c + 1) }
 })();

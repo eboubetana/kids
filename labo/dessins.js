@@ -120,5 +120,5 @@ function wrap(s, st = 1) {
 }
 const raw = m => m.boss ? boss(m.boss) : m.dessin && A[m.dessin] ? A[m.dessin]() : mystery(m.id), cache = {};
 const url = (m, st = 1) => { const k = (m.boss ? 'b' + m.boss : m.id) + '/' + st; return cache[k] || (cache[k] = 'data:image/svg+xml,' + encodeURIComponent(wrap(raw(m), st))) };
-return { url, svg: (m, st) => wrap(raw(m), st), face, wrap, A, P, C, E, R, shine, INK, NS, spark };
+return { url, svg: (m, st) => wrap(raw(m), st), face, wrap, A, P, C, E, R, G, both, flip, shine, INK, NS, spark };
 })();
