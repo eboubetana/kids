@@ -1,5 +1,6 @@
 [
   {"dossier": "squishis", "nom": "Les squishis monstres", "toit": "slime", "couleur": "#ff5fb0", "mur": "#7be0c3"},
   {"dossier": "marche", "nom": "Au marché", "toit": "auvent", "couleur": "#e5322d", "mur": "#8fd3f7"},
-  {"dossier": "pizzeria", "nom": "Pizzeria Slime", "toit": "pizza", "couleur": "#7be026", "mur": "#ff9ad0"}
+  {"dossier": "pizzeria", "nom": "Pizzeria Slime", "toit": "pizza", "couleur": "#7be026", "mur": "#ff9ad0"},
+  {"dossier": "labo", "nom": "Le labo à squishies", "toit": "marmite", "couleur": "#4fe0b5", "mur": "#b9a4f7"}
 ]
