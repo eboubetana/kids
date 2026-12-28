@@ -1,5 +1,5 @@
 // Keeps the street of games (not the games: each has its own sw.js) working offline. Change V whenever a file changes.
-const V='rue-7',FILES=['./','index.html','jeux.json','pause.js','manette.js','compat.js','manette.html','squishis/gochi-hand.woff2','manifest.webmanifest','icon-192.png','icon-512.png'];
+const V='rue-8',FILES=['./','index.html','jeux.json','pause.js','manette.js','compat.js','manette.html','squishis/gochi-hand.woff2','manifest.webmanifest','icon-192.png','icon-512.png'];
 const fresh=f=>new Request(f,{cache:'reload'});
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open(V);await c.addAll(FILES.map(fresh));
