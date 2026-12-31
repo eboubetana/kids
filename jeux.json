@@ -1,4 +1,5 @@
 [
   {"dossier": "labo", "nom": "Le labo à squishies", "toit": "marmite", "couleur": "#4fe0b5", "mur": "#b9a4f7"},
+  {"dossier": "chocolats", "nom": "Les mots en chocolat", "toit": "chocolat", "couleur": "#8f4e25", "mur": "#ffd9a8"},
   {"dossier": "squishis", "nom": "Les squishis monstres", "toit": "slime", "couleur": "#ff5fb0", "mur": "#7be0c3"}
 ]

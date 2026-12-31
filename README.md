@@ -5,7 +5,7 @@
 ## Ajouter un jeu
 
 1. Mettre le jeu dans son dossier, avec `index.html`, `sw.js` et `icon-512.png` (carré, sans texte) ;
-2. ajouter une ligne dans `jeux.json` : `dossier` et `nom` suffisent. Au choix : `toit` (`pointu`, `rond`, `auvent`, `slime`, `pizza`, `marmite`), `couleur` (du toit) et `mur` ;
+2. ajouter une ligne dans `jeux.json` : `dossier` et `nom` suffisent. Au choix : `toit` (`pointu`, `rond`, `auvent`, `slime`, `pizza`, `marmite`, `chocolat`), `couleur` (du toit) et `mur` ;
 3. mettre dans le jeu un lien `<a class="home" href="../" aria-label="Retour à la rue des jeux">` (géré par `pause.js`) ;
 4. suivre « Temps de jeu » ci-dessous ;
 5. changer `V` dans le `sw.js` de la racine pour que la nouvelle maison apparaisse sur les tablettes ;
@@ -20,6 +20,10 @@ Pas de prénom d'enfant dans ce dépôt : il est public.
 - `labo/` : dictée. La voix dit un mot et une phrase, l'enfant lance les lettres dans une marmite de slime, malaxe, et un squishy sort. Les lettres muettes dorment (« zzz »). 38 niveaux, chacun avec des mots nouveaux, puis des phrases et une grande dictée par liste. Les mots justes donnent des pièces pour décorer le labo.
   - `mots.js` : tous les mots, une ligne par mot (lettres muettes, phrase, astuce, dessin), et `PHRASES`, trois phrases à écrire par liste. Pour ajouter une liste : l'ajouter à la fin, puis relancer `outils/voix-labo.py`. L'ordre des mots ne doit pas changer : la progression est gardée par numéro (`15.1.2`).
   - `dessins.js` : les squishies en SVG (un mot sans dessin reçoit un squishy mystère). `decor.js` : objets, murs, sols, chapeaux et marmites, avec leurs prix. `pate.js` : la matière molle (WebGL, 2D sinon). `jeu.js` : le jeu.
+- `chocolats/` : mots croisés en images. L'enfant touche une image, entend le mot et l'écrit avec des lettres en chocolat. Deux langues séparées, 12 niveaux chacune, puis une grille du jour (mots déjà réussis, d'abord ceux à revoir) et une grande grille. 3 étoiles par niveau : en français, lettres exactes, puis lettres en trop, puis clavier un autre jour ; en anglais, les lettres sont toujours données et la 2e étoile demande de trouver l'image à l'oreille.
+  - `outils/grilles-chocolats.js` : les listes de mots (le français vient de `labo/mots.js`) et le calcul des grilles, qui fait `grilles.js`. Un « é » ne croise qu'un « é ». Après un changement de liste, relancer aussi `outils/voix-chocolats.py`. Les mots sont gardés par numéro dans la sauvegarde : ajouter à la fin.
+  - `croise.js` : le calcul d'une grille (outil et grille du jour). `dessins-en.js` : les dessins des mots anglais. `jeu.js` : le jeu.
+  - Utilise du labo : `dessins.js`, `decor.js`, les polices, et sa sauvegarde pour les pièces (`coins`) et les cadeaux (`own`). Les objets gagnés ici ont un `1` à la fin de leur ligne dans `labo/decor.js` : ils n'apparaissent pas dans la boutique avant. Après un changement de ces fichiers, changer `V` dans les deux `sw.js`.
 
 ## Manette et télécommande (tous les jeux)
 
@@ -48,6 +52,6 @@ Après une modification de `pause.js` ou de `manette.js`, changer `V` dans le `s
 
 Site statique servi par GitHub Pages, sans dépendance. Après une modification du jeu, changer `V` dans le `sw.js` de son dossier pour que les tablettes reçoivent la nouvelle version.
 
-Voix : Piper, voix française SIWIS (CC BY 4.0). Polices : Gochi Hand, Andika et Modak (OFL).
+Voix : Piper, voix française SIWIS (CC BY 4.0) et voix anglaise LJ Speech (domaine public). Polices : Gochi Hand, Andika et Modak (OFL).
 
 3D : three.js r160 (MIT), inclus dans `squishis/three.min.js`.
