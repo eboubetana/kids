@@ -16,13 +16,10 @@ Pas de prénom d'enfant dans ce dépôt : il est public.
 
 ## Les jeux
 
-- `marche/` : on met chaque fruit dans le panier de la même couleur.
 - `squishis/` : jeu de plateforme, on saute sur les squishis monstres dans une jungle au sol en slime, on fait la course en mini kart, ou on court dans un monde en 3D (`trois.js`). Tunnels de calcul, 5 fruits magiques et personnage à habiller.
-- `pizzeria/` : les clients entrent dans un restaurant en 3D (`salle.js`), la chef prépare leur pizza dans une cuisine en 2D (`cuisine.js`), et `jeu.js` gère les journées, les commandes (images, puis voix, lecture et calculs), les pièces, la boutique et l'album. Utilise `../squishis/three.min.js`. Pour ajouter un client : une ligne dans `CLIENTS` ; un ingrédient : `DRAW`, `ING` et la liste `G` de `outils/voix-pizzeria.py`, qui enregistre les voix.
 - `labo/` : dictée. La voix dit un mot et une phrase, l'enfant lance les lettres dans une marmite de slime, malaxe, et un squishy sort. Les lettres muettes dorment (« zzz »). 38 niveaux, chacun avec des mots nouveaux, puis des phrases et une grande dictée par liste. Les mots justes donnent des pièces pour décorer le labo.
   - `mots.js` : tous les mots, une ligne par mot (lettres muettes, phrase, astuce, dessin), et `PHRASES`, trois phrases à écrire par liste. Pour ajouter une liste : l'ajouter à la fin, puis relancer `outils/voix-labo.py`. L'ordre des mots ne doit pas changer : la progression est gardée par numéro (`15.1.2`).
   - `dessins.js` : les squishies en SVG (un mot sans dessin reçoit un squishy mystère). `decor.js` : objets, murs, sols, chapeaux et marmites, avec leurs prix. `pate.js` : la matière molle (WebGL, 2D sinon). `jeu.js` : le jeu.
-  - Utilise la police `../pizzeria/andika.woff2`.
 
 ## Manette et télécommande (tous les jeux)
 
@@ -51,6 +48,6 @@ Après une modification de `pause.js` ou de `manette.js`, changer `V` dans le `s
 
 Site statique servi par GitHub Pages, sans dépendance. Après une modification du jeu, changer `V` dans le `sw.js` de son dossier pour que les tablettes reçoivent la nouvelle version.
 
-Voix : Piper, voix française SIWIS (CC BY 4.0). Polices : Fredoka, Gochi Hand, Andika, Chango et Modak (OFL).
+Voix : Piper, voix française SIWIS (CC BY 4.0). Polices : Gochi Hand, Andika et Modak (OFL).
 
 3D : three.js r160 (MIT), inclus dans `squishis/three.min.js`.
